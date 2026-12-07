@@ -87,6 +87,22 @@ r = await R(); ok(r.underlay?.name === 'plan.pdf' && r.underlay.widthPx > 1000, 
 await page.waitForTimeout(1200); await page.reload(); await page.waitForSelector('[data-testid=new-project]');
 await page.getByText('Plan E2E').first().click(); await page.waitForSelector('[data-testid=plan-svg]', { timeout: 8000 }).catch(() => {});
 r = await R(); ok(r && r.outline.length === 6 && r.openings.length === 2 && !!r.underlay, 'Après rechargement : contour, ouvertures et fond de plan conservés');
+// ── visite immersive dans la pièce en L
+await tid('center-3d').click(); await page.waitForTimeout(400);
+await tid('view-walk').click(); await page.waitForTimeout(600);
+const W = () => page.evaluate(() => window.__rds.viewApi.engine.walkState());
+const inside = (q) => page.evaluate(([x, z]) => window.__rds.viewApi.engine.canStand(x, z), [q.x, q.z]);
+let w0 = await W(); ok(w0 && await inside(w0), `Visite : départ à hauteur des yeux devant la porte (${w0.x.toFixed(0)}, ${w0.z.toFixed(0)})`);
+await page.keyboard.down('z'); await page.waitForTimeout(900); await page.keyboard.up('z');
+let w1 = await W(); ok(Math.hypot(w1.x - w0.x, w1.z - w0.z) > 50, 'Touche Z : on avance (' + Math.hypot(w1.x - w0.x, w1.z - w0.z).toFixed(0) + ' cm)');
+await page.keyboard.down('z'); await page.waitForTimeout(6000); await page.keyboard.up('z');
+let w2 = await W(); const dw = await page.evaluate(([x, z]) => { const p = window.__rds.store.getState().project, r = p.rooms.find((q) => q.id === p.activeRoomId); return Math.min(...r.outline.map((a, i) => { const b = r.outline[(i + 1) % r.outline.length], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2)); return Math.hypot(x - a.x - t * dx, z - a.z - t * dz); })); }, [w2.x, w2.z]);
+ok(dw >= 21.9, `Collision : on s'arrête à ${dw.toFixed(0)} cm du mur (marge 22 cm)`);
+await tid('walk-tour').click(); await page.waitForTimeout(2500); let w3 = await W();
+ok(w3.touring && await inside(w3), 'Visite automatique en cours, toujours à l’intérieur de la pièce');
+await tid('light-nuit').click(); await page.waitForTimeout(300); await page.screenshot({ path: `${OUT}/plan-05-visite-nuit.png` });
+ok(await page.evaluate(() => window.__rds.viewApi.engine.lighting) === 'nuit', 'Ambiance nuit appliquée');
+await tid('walk-exit').click(); await page.waitForTimeout(300); ok((await W()) === null, 'Quitter la visite revient à la vue 3D');
 ok(!errors.length, 'Aucune erreur console/page' + (errors.length ? ' : ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT'); process.exit(fails ? 1 : 0);

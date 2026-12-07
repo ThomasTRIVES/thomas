@@ -24,7 +24,7 @@ export class Engine {
   selId: string | null = null; helper: THREE.BoxHelper | null = null; view: ViewMode = 'orbit';
   snap = 1; cb: EngineCallbacks; interactive: boolean; lighting: Lighting = 'jour';
   private amb = new THREE.AmbientLight('#ffffff', 0.45); private hemi = new THREE.HemisphereLight('#fff7ea', '#cfc6b6', 0.8);
-  private sun = new THREE.DirectionalLight('#fff3df', 2.2); private ground: THREE.Mesh;
+  private sun = new THREE.DirectionalLight('#fff3df', 2.2); private lamp = new THREE.PointLight('#ffd9a8', 0, 9, 1.4); private ground: THREE.Mesh;
   private dirty = true; private ro: ResizeObserver; private tween: null | { t0: number; dur: number; p0: THREE.Vector3; p1: THREE.Vector3; t0v: THREE.Vector3; t1v: THREE.Vector3; f0: number; f1: number } = null;
   private drag: null | { id: string; offU: number; offV: number; offX: number; offZ: number; moved: boolean } = null;
   private downPos: { x: number; y: number } | null = null; private pickedOnDown = false;
@@ -42,7 +42,8 @@ export class Engine {
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
     (this.scene as any).environmentIntensity = 0.3;
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0005; this.sun.shadow.normalBias = 0.03;
-    this.scene.add(this.amb, this.hemi, this.sun, this.sun.target, this.rig);
+    this.lamp.castShadow = true; this.lamp.shadow.mapSize.set(1024, 1024); this.lamp.shadow.bias = -0.002;
+    this.scene.add(this.amb, this.hemi, this.sun, this.sun.target, this.rig, this.lamp);
     this.ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: '#b7b29f', roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.03; this.ground.receiveShadow = true; this.ground.visible = false; this.scene.add(this.ground);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -92,16 +93,17 @@ export class Engine {
       this.sun.position.copy(wc).add(out.multiplyScalar(low ? 9 : 5)).add(side.multiplyScalar(1.5)).setY(low ? H * 0.9 : H * 2.4 + 2);
       this.sun.target.position.copy(wc).add(new THREE.Vector3(w.n[0], 0, w.n[1]).multiplyScalar(1.5));
     } else { this.sun.position.set(W * 0.8, H * 2.2 + 2, L * 0.1 - 2); this.sun.target.position.copy(c); }
+    const cc = centroid(r.outline); this.lamp.position.set(m(cc.x), H - 0.25, m(cc.z));
     const R = Math.max(W, L) + 3, sc = this.sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 0.1; sc.far = 40; sc.updateProjectionMatrix();
   }
   setLighting(l: Lighting) {
     this.lighting = l;
     const P = {
-      jour: { sun: 2.4, sunC: '#fff3df', amb: 0.4, hemi: 0.75, exp: 1.0, sky: '#cfe2ef' },
-      soir: { sun: 1.6, sunC: '#ffad6b', amb: 0.22, hemi: 0.35, exp: 1.05, sky: '#e7b48b' },
-      nuit: { sun: 0, sunC: '#ffffff', amb: 0.06, hemi: 0.08, exp: 1.15, sky: '#151b29' },
+      jour: { sun: 2.4, sunC: '#fff3df', amb: 0.4, hemi: 0.75, exp: 1.0, sky: '#cfe2ef', lamp: 0 },
+      soir: { sun: 1.6, sunC: '#ffad6b', amb: 0.22, hemi: 0.35, exp: 1.05, sky: '#e7b48b', lamp: 2.5 },
+      nuit: { sun: 0, sunC: '#ffffff', amb: 0.06, hemi: 0.08, exp: 1.15, sky: '#151b29', lamp: 6 },
     }[l];
-    this.sun.intensity = P.sun; this.sun.color.set(P.sunC); this.amb.intensity = P.amb; this.hemi.intensity = P.hemi; this.renderer.toneMappingExposure = P.exp;
+    this.sun.intensity = P.sun; this.sun.color.set(P.sunC); this.amb.intensity = P.amb; this.hemi.intensity = P.hemi; this.renderer.toneMappingExposure = P.exp; this.lamp.intensity = P.lamp; this.lamp.visible = P.lamp > 0; // plafonnier générique (pas un objet du projet)
     (this as any).sky = P.sky; this.applyBackground(); this.placeSun(); this.invalidate();
   }
   private applyBackground() {
@@ -210,7 +212,7 @@ export class Engine {
   }
   stopTour() { if (this.walk?.tour) { this.walk.tour = null; this.emitWalk(); } }
   private stepWalk() {
-    const w = this.walk!, now = performance.now(), dt = Math.min(0.05, (now - w.last) / 1000); w.last = now;
+    const w = this.walk!, now = performance.now(), dt = Math.min(0.15, (now - w.last) / 1000); w.last = now;
     if (w.tour) {
       const T = w.tour, k = (now - T.t0) / T.seg, i = Math.floor(k);
       if (i >= T.pts.length - 1) { w.tour = null; this.emitWalk(); }
@@ -224,11 +226,13 @@ export class Engine {
       const st = (K.has('d') || K.has('arrowright') ? 1 : 0) - (K.has('q') || K.has('a') || K.has('arrowleft') ? 1 : 0) + w.joy.x;
       if (fw || st) {
         const sp = (K.has('shift') ? 260 : 130) * dt, sin = Math.sin(w.yaw), cos = Math.cos(w.yaw);
-        const dx = (-sin * fw + cos * st) * sp, dz = (-cos * fw - sin * st) * sp;
-        const free = !this.canStand(w.pos.x, w.pos.y); // si on démarre coincé, on peut sortir
-        if (free || this.canStand(w.pos.x + dx, w.pos.y + dz)) w.pos.set(w.pos.x + dx, w.pos.y + dz);
-        else if (this.canStand(w.pos.x + dx, w.pos.y)) w.pos.x += dx;
-        else if (this.canStand(w.pos.x, w.pos.y + dz)) w.pos.y += dz;
+        const DX = (-sin * fw + cos * st) * sp, DZ = (-cos * fw - sin * st) * sp, n = Math.max(1, Math.ceil(Math.hypot(DX, DZ) / 6));
+        for (let i = 0; i < n; i++) { // sous-pas de 6 cm max : vitesse réelle même à faible fréquence d'image, sans traverser d'obstacle
+          const dx = DX / n, dz = DZ / n, free = !this.canStand(w.pos.x, w.pos.y); // si on démarre coincé, on peut sortir
+          if (free || this.canStand(w.pos.x + dx, w.pos.y + dz)) w.pos.set(w.pos.x + dx, w.pos.y + dz);
+          else if (this.canStand(w.pos.x + dx, w.pos.y)) w.pos.x += dx;
+          else if (this.canStand(w.pos.x, w.pos.y + dz)) w.pos.y += dz;
+        }
       }
     }
     this.applyWalkCamera();

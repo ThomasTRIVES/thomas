@@ -64,9 +64,10 @@ export function PlanEditor({ snap }: { snap: number }) {
     setSize({ W: el.clientWidth || 1, H: el.clientHeight || 1 }); return () => ro.disconnect();
   }, []);
   const fit = (r: Room = room, S = size) => {
-    const b = bbox(r.outline), m = t + 70, bw = b.maxX - b.minX + 2 * m, bh = b.maxZ - b.minZ + 2 * m;
-    const w = Math.max(bw, bh * S.W / S.H) * 1.05, h = w * S.H / S.W;
-    setVb({ x: (b.minX + b.maxX) / 2 - w / 2, z: (b.minZ + b.maxZ) / 2 - h / 2, w });
+    // zone utile = conteneur moins la barre d'outils (haut) et la barre d'état (bas)
+    const b = bbox(r.outline), m = t + 55, bw = b.maxX - b.minX + 2 * m, bh = b.maxZ - b.minZ + 2 * m, top = 52, bot = 48, Hu = Math.max(80, S.H - top - bot);
+    const w = Math.max(bw, bh * S.W / Hu) * 1.04, k2 = w / S.W;
+    setVb({ x: (b.minX + b.maxX) / 2 - w / 2, z: (b.minZ + b.maxZ) / 2 - (Hu / 2 + top) * k2, w });
   };
   const fitted = useRef('');
   useEffect(() => { const key = room.id + ':' + size.W + 'x' + size.H; if (fitted.current.split(':')[0] !== room.id || !fitted.current) { fitted.current = key; fit(); } }, [room.id, size]); // eslint-disable-line
@@ -195,7 +196,7 @@ export function PlanEditor({ snap }: { snap: number }) {
   const hitOf = (e: React.PointerEvent) => { const el = (e.target as Element).closest('[data-hit]'); return el ? (el.getAttribute('data-hit') as string).split(':') as [string, string] : null; };
   const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* */ }
     if (pointers.current.size === 2) { // pincement
       const [a, b] = [...pointers.current.values()]; drag.current = null;
       pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), vb, c: toCm({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) }; return;

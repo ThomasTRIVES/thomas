@@ -6,6 +6,7 @@ import { deleteItem, duplicateItem, patchItem } from '../store/actions';
 import { Viewport } from './Viewport';
 import { Icon } from './common';
 import { PlanEditor } from './PlanEditor';
+import { WalkOverlay, LightingSwitch } from './WalkOverlay';
 import { Inspector } from './Inspector';
 import { RoomPanel } from './RoomPanel';
 import { LibraryPanel } from './LibraryPanel';
@@ -21,12 +22,13 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'jersey', label: 'Maillots', icon: 'frame' }, { id: 'versions', label: 'Versions', icon: 'layers' }, { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
 ];
 const VIEWS: { v: ViewMode; label: string; icon: string }[] = [
-  { v: 'orbit', label: '3D', icon: 'cube' }, { v: 'top', label: 'Dessus', icon: 'top' }, { v: 'human', label: 'Humain', icon: 'walk' },
+  { v: 'orbit', label: '3D', icon: 'cube' }, { v: 'top', label: 'Dessus', icon: 'top' }, { v: 'human', label: 'Humain', icon: 'eye' }, { v: 'walk', label: 'Visite', icon: 'walk' },
 ];
 
 export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast: (m: string) => void; startTab?: Tab }) {
   const p = useStore((s) => s.project)!; const room = activeRoom(p);
-  const sel = useStore((s) => s.selection), view = useStore((s) => s.view), setView = useStore((s) => s.setView);
+  const sel = useStore((s) => s.selection), view = useStore((s) => s.view), setView0 = useStore((s) => s.setView);
+  const setView = (v: ViewMode) => { if (v === 'walk') useStore.getState().select(null); setView0(v); };
   const saveState = useStore((s) => s.saveState); const canUndo = useStore((s) => s.past.length > 0), canRedo = useStore((s) => s.future.length > 0);
   const [tab, setTab] = useState<Tab>(startTab ?? (p.photos.length && !room.items.length ? 'photos' : 'room'));
   const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (localStorage.getItem('rds.center') as any) || '3d');
@@ -40,6 +42,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return;
       const st = useStore.getState(); const mod = e.ctrlKey || e.metaKey;
+      if (st.view === 'walk' && !mod) return; // en visite, le clavier sert à marcher
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? st.redo() : st.undo(); }
       else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); st.redo(); }
       else if (mod && e.key.toLowerCase() === 'd' && st.selection) { e.preventDefault(); duplicateItem(st.selection); }
@@ -77,7 +80,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
         <button className="btn ghost icon" onClick={exit} title="Retour au tableau de bord" data-testid="back"><Icon n="back" /></button>
         <input className="title" value={p.name} data-testid="project-name" onChange={(e) => up('Renommer le projet', (d) => { d.name = e.target.value; }, { coalesce: 'name', history: false })} />
         <span className="muted small">{room.name}</span>
-        <div className="cmode" data-testid="center-mode">{([['plan', 'Plan 2D', 'top'], ['split', 'Plan + 3D', 'cols'], ['3d', '3D', 'cube']] as const).map(([c, l, ic]) => <button key={c} className={'btn sm' + (center === c ? ' on' : '')} data-testid={'center-' + c} onClick={() => setCenter(c)}><Icon n={ic} />{l}</button>)}</div>
+        <div className="cmode" data-testid="center-mode">{([['plan', 'Plan 2D', 'top'], ['split', 'Plan + 3D', 'cols'], ['3d', '3D', 'cube']] as const).map(([c, l, ic]) => <button key={c} className={'btn sm' + (center === c ? ' on' : '')} data-testid={'center-' + c} onClick={() => setCenter(c)} title={l}><Icon n={ic} /><span className="lbl">{l}</span></button>)}</div>
         <div className="sp" />
         <span className="status" data-testid="save-state"><i className={'dot' + (saveState === 'saved' ? '' : ' dirty')} />{saveState === 'saved' ? 'Enregistré' : 'Enregistrement…'}</span>
         <button className="btn icon" onClick={() => useStore.getState().undo()} disabled={!canUndo} title="Annuler (Ctrl+Z)" data-testid="undo"><Icon n="undo" /></button>
@@ -114,8 +117,10 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
             {center !== '3d' && <div className="vp planpane"><PlanEditor snap={snap} /></div>}
             <div className="vp vp3d">
             <Viewport room={room} snap={snap} />
-            <div className="vhint">Glisser : orbiter · molette : zoom · clic droit : déplacer<br />Clic sur un objet : sélectionner, puis glisser pour le déplacer · <span className="kbd">R</span> pivoter · <span className="kbd">Suppr</span></div>
+            {view === 'walk' && <WalkOverlay />}
+            <div className="vhint" style={view === 'walk' ? { display: 'none' } : undefined}>Glisser : orbiter · molette : zoom · clic droit : déplacer<br />Clic sur un objet : sélectionner, puis glisser pour le déplacer · <span className="kbd">R</span> pivoter · <span className="kbd">Suppr</span></div>
             {!!warns.length && <div className="vwarn" data-testid="warnings">{warns.slice(0, 4).map((w, i) => <div key={i} className={w.level === 'warn' ? 'warn' : ''}>{w.text}</div>)}{warns.length > 4 && <div className="warn">+ {warns.length - 4} autre(s) dans l'onglet Pièce</div>}</div>}
+            {view !== 'walk' && <div className="vlight"><LightingSwitch /></div>}
             <div className="vbar">{[...VIEWS, ...roomWalls(room).map((w) => ({ v: `wall-${w.id}` as ViewMode, label: w.label.split(' ')[1], icon: 'wall' }))].map((v) => <ViewBtn key={v.v} {...v} />)}</div></div>
           </>}
         </div>
