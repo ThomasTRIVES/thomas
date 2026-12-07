@@ -1,0 +1,7 @@
+{
+  "name": "thomas",
+  "private": true,
+  "scripts": {
+    "build": "cd room-design-studio && npm install && npm run build"
+  }
+}
