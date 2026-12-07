@@ -89,6 +89,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
             <button data-testid="export-png" onClick={png}><Icon n="image" /><div>PNG<small>capture de la vue actuelle</small></div></button>
             <button onClick={jpg}><Icon n="image" /><div>JPEG<small>capture de la vue actuelle</small></div></button>
             <button data-testid="export-json" onClick={() => json(false)}><Icon n="file" /><div>Projet modifiable (.rds.json)<small>toutes les pièces, cotes, objets</small></div></button>
+            {typeof navigator !== 'undefined' && 'share' in navigator && <button data-testid="export-share" onClick={async () => { const f = new File([await exportProjectJSON(p, true)], `${slug(p.name)}-complet.rds.json`, { type: 'application/json' }); try { if ((navigator as any).canShare?.({ files: [f] })) await (navigator as any).share({ files: [f], title: p.name }); else toast('Partage de fichier non pris en charge ici'); } catch { /* annulé */ } setMenu(false); }}><Icon n="upload" /><div>Envoyer / partager…<small>vers ton PC, AirDrop, Drive…</small></div></button>}
             <button onClick={() => json(true)}><Icon n="file" /><div>Projet complet avec photos<small>fichier plus volumineux</small></div></button>
             <div className="muted small" style={{ padding: '6px 10px' }}>PDF coté et .blend : phase 7 (non disponibles).</div></div>}
         </div>

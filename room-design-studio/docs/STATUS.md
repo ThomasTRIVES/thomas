@@ -23,3 +23,6 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 - Le rendu est « maquette » (pas de ray-tracing) ; les maillots affichent un gabarit tant qu'aucune photo n'est ajoutée.
 - Les exports GLB/OBJ ne sont pas paramétriques : le projet modifiable est le `.rds.json`.
 - Testé avec Chromium (WebGL logiciel). Le rendu des ombres peut différer sur d'autres GPU.
+
+## PWA / mobile (ajout)
+✅ Manifest + icônes, service worker (hors-ligne), installable · ✅ boutons « Prendre une photo » / « Filmer la pièce » (appareil photo) · ✅ mise en page mobile (viewport en haut, panneaux en dessous, inspecteur en feuille du bas) · ✅ partage du projet via la feuille de partage du téléphone · ⛔ synchronisation cloud automatique.

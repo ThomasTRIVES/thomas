@@ -39,7 +39,7 @@ function Thumb({ ph, onView }: { ph: PhotoMeta; onView: () => void }) {
 export function PhotosPanel({ onManual }: { onManual: () => void }) {
   const p = useStore((s) => s.project)!; const up = useStore((s) => s.update);
   const [over, setOver] = useState(false); const [view, setView] = useState<PhotoMeta | null>(null); const [guide, setGuide] = useState(false); const [reco, setReco] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement>(null); const cam = useRef<HTMLInputElement>(null); const camVid = useRef<HTMLInputElement>(null);
   const add = async (files: FileList | File[]) => {
     const metas: PhotoMeta[] = [];
     for (const f of Array.from(files)) {
@@ -60,7 +60,12 @@ export function PhotosPanel({ onManual }: { onManual: () => void }) {
           onDrop={(e) => { e.preventDefault(); setOver(false); void add(e.dataTransfer.files); }}>
           <Icon n="upload" /><div style={{ margin: '8px 0' }}>Glisse tes photos ou vidéos ici</div>
           <input ref={input} data-testid="photo-input" type="file" multiple accept="image/*,video/*" hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ''; }} />
-          <button className="btn sm" onClick={() => input.current?.click()}>Choisir des fichiers</button></div>
+          <input ref={cam} data-testid="camera-input" type="file" accept="image/*" capture="environment" hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ''; }} />
+          <input ref={camVid} type="file" accept="video/*" capture="environment" hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ''; }} />
+          <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button className="btn sm primary" data-testid="take-photo" onClick={() => cam.current?.click()}><Icon n="camera" />Prendre une photo</button>
+            <button className="btn sm" onClick={() => camVid.current?.click()}><Icon n="camera" />Filmer la pièce</button>
+            <button className="btn sm" onClick={() => input.current?.click()}>Choisir des fichiers</button></div></div>
         <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setGuide(true)}><Icon n="camera" />Guide de prise de vue</button></div>
       <div className="sect"><h3>Angles ({p.photos.length})</h3>
         <div className="thumbs">{p.photos.map((ph) => <Thumb key={ph.id} ph={ph} onView={() => setView(ph)} />)}</div>

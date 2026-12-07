@@ -3,7 +3,7 @@ import { useStore } from '../store/store';
 import { activeRoom } from '../model/defaults';
 import { outerSize, validateRoom, wallLength } from '../model/geometry';
 import { WALLS, WALL_LABEL, type Item } from '../model/types';
-import { byKey, CATALOG } from '../model/catalog';
+import { CATALOG, CATEGORIES } from '../model/catalog';
 import { deleteItem, duplicateItem, patchItem, resizePhoto } from '../store/actions';
 import { Icon, Num } from './common';
 
@@ -22,8 +22,9 @@ export function Inspector({ id }: { id: string }) {
       <div className="sect">
         <div className="row"><input type="text" value={it.name} onChange={(e) => P('Renommer', (i) => { i.name = e.target.value; })} style={{ fontWeight: 600 }} />
           <button className="btn icon ghost" title="Dupliquer (Ctrl+D)" onClick={() => duplicateItem(id)}><Icon n="copy" /></button>
+          <button className="btn icon ghost mobile-only" title="Fermer" onClick={() => useStore.getState().select(null)}><Icon n="x" /></button>
           <button className="btn icon ghost danger" title="Supprimer (Suppr)" data-testid="delete-item" onClick={() => deleteItem(id)}><Icon n="trash" /></button></div>
-        <div className="muted small" style={{ marginTop: 6 }}>{cat ? cat.label : it.type}</div>
+        <div className="muted small" style={{ marginTop: 6 }}>{CATEGORIES.find((c) => c.id === cat?.cat)?.label ?? it.type}</div>
         {warnings.map((w, k) => <div key={k} className={'note ' + (w.level === 'error' ? 'err' : 'warn')} style={{ marginTop: 8 }}>{w.text}</div>)}
       </div>
       <div className="sect"><h3>Dimensions {isFrame ? '(zone visible)' : ''}</h3>
@@ -77,7 +78,7 @@ export function Inspector({ id }: { id: string }) {
             {it.jersey.photo && <button className="btn sm ghost" onClick={() => P('Retirer photo', (i) => { i.jersey!.photo = undefined; })}>Retirer</button>}</div>
         </div></div>}
       <div className="sect"><div className="row"><label className="row small"><input type="checkbox" style={{ width: 'auto' }} checked={!!it.locked} onChange={(e) => P('Verrouillage', (i) => { i.locked = e.target.checked; })} />Verrouillé</label>
-        <span className="muted small">{byKey(cat?.key ?? 'box').label}</span></div></div>
+        </div></div>
     </div>
   );
 }

@@ -1,0 +1,52 @@
+{
+ "format": "room-design-studio.project",
+ "formatVersion": 1,
+ "exportedAt": "2026-12-07",
+ "project": {
+  "schema": "room-design-studio.project",
+  "version": 1,
+  "id": "prj_chambre_thomas",
+  "name": "Chambre de Thomas (brouillon)",
+  "space": "appartement",
+  "createdAt": 1796643005695,
+  "updatedAt": 1796643005695,
+  "rooms": [
+   {
+    "id": "room_chambre",
+    "name": "Chambre",
+    "level": 0,
+    "width": 446,
+    "length": 350,
+    "height": 200,
+    "measured": {
+     "width": true,
+     "length": true,
+     "height": false
+    },
+    "wallColors": {
+     "N": "#f1ede4",
+     "E": "#f1ede4",
+     "S": "#f1ede4",
+     "W": "#f1ede4"
+    },
+    "ceilingColor": "#fbfaf7",
+    "floor": {
+     "material": "parquet",
+     "color": "#bda88f"
+    },
+    "openings": [],
+    "items": []
+   }
+  ],
+  "activeRoomId": "room_chambre",
+  "photos": [],
+  "collection": {
+   "perso": 4,
+   "joueurs": 8,
+   "futurs": 1
+  },
+  "versions": [],
+  "notes": "Brouillon : enveloppe rectangulaire 4,46 m (mur fenêtre = mur A) × 3,50 m (mur couloir = mur B), ±2 cm. Mesures encore non placées : 1,49 m (mur à gauche), 2,75 m (mur « vidéo pro »), 0,89 m (bureau) ; mur miroir 2,43 × 2,00 m. Hauteur sous plafond à confirmer."
+ },
+ "photos": {}
+}
