@@ -9,7 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
     "e2e": "node tests/e2e.mjs",
-    "deploy": "npm run build && npx wrangler pages deploy dist --project-name room-design-studio"
+    "deploy": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
     "idb-keyval": "^6.3.0",

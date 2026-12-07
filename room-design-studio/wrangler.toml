@@ -1,3 +1,7 @@
+# Même configuration, pour un déploiement depuis le dossier room-design-studio (npm run deploy).
 name = "room-design-studio"
 compatibility_date = "2026-01-01"
-pages_build_output_dir = "./dist"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
