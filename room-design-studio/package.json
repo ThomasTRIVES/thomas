@@ -8,12 +8,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
-    "e2e": "node tests/e2e.mjs && node tests/plan-e2e.mjs && node tests/house-e2e.mjs && node tests/create-e2e.mjs",
+    "e2e": "node tests/e2e.mjs && node tests/plan-e2e.mjs && node tests/house-e2e.mjs && node tests/create-e2e.mjs && node tests/video-e2e.mjs",
     "deploy": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
     "idb-keyval": "^6.3.0",
     "immer": "^11.2.14",
+    "mp4-muxer": "^5.2.2",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

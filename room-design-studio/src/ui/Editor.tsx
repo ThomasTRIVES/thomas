@@ -7,6 +7,7 @@ import { Viewport } from './Viewport';
 import { Icon } from './common';
 import { PlanEditor } from './PlanEditor';
 import { RoomSwitcher } from './RoomSwitcher';
+import { VideoPanel, VideoChip } from './VideoPanel';
 import { WalkOverlay, LightingSwitch } from './WalkOverlay';
 import { Inspector } from './Inspector';
 import { RoomPanel } from './RoomPanel';
@@ -35,7 +36,7 @@ export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m
   const [tab, setTab] = useState<Tab>(startTab ?? (p.photos.length && !room.items.length ? 'photos' : 'room'));
   const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (start === 'draw' || start === 'import' ? 'plan' : (localStorage.getItem('rds.center') as any) || '3d'));
   const setCenter = (c: 'plan' | '3d' | 'split') => { setCenterS(c); localStorage.setItem('rds.center', c); };
-  const [menu, setMenu] = useState(false); const [compare, setCompare] = useState<string | null>(null); const [snap, setSnap] = useState(1);
+  const [menu, setMenu] = useState(false); const [video, setVideo] = useState(false); const [compare, setCompare] = useState<string | null>(null); const [snap, setSnap] = useState(1);
   const up = useStore((s) => s.update);
   const warns = validateRoom(room);
   const cmpRoom = compare ? p.versions.find((v) => v.id === compare)?.rooms.find((r) => r.id === room.id) ?? p.versions.find((v) => v.id === compare)?.rooms[0] : null;
@@ -88,6 +89,8 @@ export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m
         <button className="btn icon" onClick={() => useStore.getState().undo()} disabled={!canUndo} title="Annuler (Ctrl+Z)" data-testid="undo"><Icon n="undo" /></button>
         <button className="btn icon" onClick={() => useStore.getState().redo()} disabled={!canRedo} title="Rétablir (Ctrl+Y)" data-testid="redo"><Icon n="redo" /></button>
         <select style={{ width: 92 }} value={snap} onChange={(e) => setSnap(+e.target.value)} title="Aimantation"><option value={0}>Libre</option><option value={1}>1 cm</option><option value={5}>5 cm</option><option value={10}>10 cm</option></select>
+        <VideoChip onOpen={() => setVideo(true)} />
+        <button className="btn" data-testid="video-open" onClick={() => setVideo(true)} title="Vidéo « Du croquis à la réalité »"><Icon n="sparkle" /><span className="lbl">Vidéo</span></button>
         <div style={{ position: 'relative' }}>
           <button className="btn primary" data-testid="export-menu" onClick={() => setMenu(!menu)}><Icon n="download" />Exporter</button>
           {menu && <div className="card menu" data-testid="export-list">
@@ -128,6 +131,7 @@ export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m
         </div>
         {sel && !compare && <div className="right"><Inspector key={sel} id={sel} /></div>}
       </div>
+      {video && <VideoPanel onClose={() => setVideo(false)} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-# État d'avancement (v0.1) — 7 déc. 2026
+# État d'avancement (v0.2) — 7 déc. 2026
 
 Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jamais simulé)
 
@@ -18,8 +18,22 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | 7 | Exports GLB, OBJ, STL, PNG, JPEG, `.rds.json` (+ import) | ✅ | e2e (GLB : en-tête glTF, 91 nœuds, extras de cotes) |
 | 7 | Export PDF coté, .blend natif | ⛔ | étudié dans `TECH_STUDY.md` |
 
+## v0.2
+| Fonction | État | Preuve |
+|---|---|---|
+| Contour polygonal (L, pans coupés), migration v1 → v2 sans perte | ✅ | 10 tests unitaires `tests/plan.test.ts` |
+| Plan 2D coté : dessin au clavier, rectangle, longueurs/angles, glisser murs, angles, ouvertures et meubles, cotes mesurées/estimées, surface et périmètre | ✅ | `tests/plan-e2e.mjs` |
+| Fond de plan image/PDF, étalonnage en 2 points | ✅ | `tests/plan-e2e.mjs` (400,0 cm exact) |
+| 3D générée depuis le plan, mode Plan + 3D | ✅ | `tests/plan-e2e.mjs` (6 murs) |
+| Visite immersive : clavier, souris, joystick, collisions, visite auto, jour/soir/nuit, VR si détectée | ✅ | `tests/plan-e2e.mjs` + test mobile |
+| Maison : pièces par niveau, rattachement, placement aimanté | ✅ | `tests/house-e2e.mjs` |
+| Créer mon espace (4 points de départ) + logo | ✅ | `tests/create-e2e.mjs` |
+| Vidéo « Du croquis à la réalité » (MP4 local, 3 formats, 4 durées) | ✅ prototype | `tests/video-e2e.mjs` |
+| Reconnaissance IA des croquis et des photos, assistant IA | ⛔ | affiché « non disponible » |
+
 ## Limites connues
-- Pièce rectangulaire uniquement (pas de pièce en L, de plafond incliné/mansarde).
+- Plafond plat uniquement (pas encore de mansarde ou de plafond incliné). La 3D affiche une seule pièce à la fois (pas encore la maison entière).
+- Vidéo : rendu « maquette » temps réel (pas de ray-tracing). Musique en AAC si le navigateur sait l'encoder, sinon Opus.
 - Le rendu est « maquette » (pas de ray-tracing) ; les maillots affichent un gabarit tant qu'aucune photo n'est ajoutée.
 - Les exports GLB/OBJ ne sont pas paramétriques : le projet modifiable est le `.rds.json`.
 - Testé avec Chromium (WebGL logiciel). Le rendu des ombres peut différer sur d'autres GPU.
