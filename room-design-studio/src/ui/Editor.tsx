@@ -26,13 +26,14 @@ const VIEWS: { v: ViewMode; label: string; icon: string }[] = [
   { v: 'orbit', label: '3D', icon: 'cube' }, { v: 'top', label: 'Dessus', icon: 'top' }, { v: 'human', label: 'Humain', icon: 'eye' }, { v: 'walk', label: 'Visite', icon: 'walk' },
 ];
 
-export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast: (m: string) => void; startTab?: Tab }) {
+export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m: string) => void; start?: 'draw' | 'import' | 'photos' }) {
+  const startTab: Tab | undefined = start === 'photos' ? 'photos' : undefined;
   const p = useStore((s) => s.project)!; const room = activeRoom(p);
   const sel = useStore((s) => s.selection), view = useStore((s) => s.view), setView0 = useStore((s) => s.setView);
   const setView = (v: ViewMode) => { if (v === 'walk') useStore.getState().select(null); setView0(v); };
   const saveState = useStore((s) => s.saveState); const canUndo = useStore((s) => s.past.length > 0), canRedo = useStore((s) => s.future.length > 0);
   const [tab, setTab] = useState<Tab>(startTab ?? (p.photos.length && !room.items.length ? 'photos' : 'room'));
-  const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (localStorage.getItem('rds.center') as any) || '3d');
+  const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (start === 'draw' || start === 'import' ? 'plan' : (localStorage.getItem('rds.center') as any) || '3d'));
   const setCenter = (c: 'plan' | '3d' | 'split') => { setCenterS(c); localStorage.setItem('rds.center', c); };
   const [menu, setMenu] = useState(false); const [compare, setCompare] = useState<string | null>(null); const [snap, setSnap] = useState(1);
   const up = useStore((s) => s.update);
@@ -115,7 +116,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
           {cmpRoom ? <div className="split">
             <div className="vp"><span className="lab">Version : {p.versions.find((v) => v.id === compare)?.name}</span><Viewport room={cmpRoom} main={false} /></div>
             <div className="vp"><span className="lab">Actuel</span><Viewport room={room} main={false} /></div></div> : <>
-            {center !== '3d' && <div className="vp planpane"><PlanEditor snap={snap} /></div>}
+            {center !== '3d' && <div className="vp planpane"><PlanEditor snap={snap} initialTool={start === 'draw' ? 'draw' : start === 'import' ? 'calibrate' : undefined} /></div>}
             <div className="vp vp3d">
             <Viewport room={room} snap={snap} />
             {view === 'walk' && <WalkOverlay />}

@@ -6,6 +6,8 @@ import { uid } from '../model/catalog';
 import { deleteProject, deleteInspo, getInspoImg, listInspos, listProjects, saveInspo, saveProject, type Inspo } from '../store/storage';
 import { Icon, Modal, Num, fmtDate, Seg } from './common';
 import { parseProjectJSON } from '../three/exporters';
+import { Logo } from './Logo';
+import { fileToUnderlay } from '../model/underlay';
 
 type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'inspo' | 'saved';
 
@@ -51,25 +53,47 @@ function Card({ p, onOpen, onChanged, all }: { p: Project; onOpen: () => void; o
   );
 }
 
+type StartMode = 'rect' | 'draw' | 'import' | 'photos';
+const MODES: { v: StartMode; icon: string; t: string; d: string }[] = [
+  { v: 'rect', icon: 'ruler', t: 'Je connais les cotes', d: 'Pièce rectangulaire à partir de 3 mesures. Tu ajoutes ensuite portes, fenêtres et meubles.' },
+  { v: 'draw', icon: 'top', t: 'Dessiner mon plan', d: 'Plan 2D mur par mur : longueurs au clavier, angles, formes en L, ouvertures. La 3D se génère toute seule.' },
+  { v: 'import', icon: 'upload', t: 'Importer un croquis / plan / PDF', d: 'Photo d’un croquis, plan scanné ou PDF en fond, étalonné avec une cote connue, puis décalqué.' },
+  { v: 'photos', icon: 'camera', t: 'Partir de mes photos', d: 'Importe photos et vidéos de la pièce, classe-les par mur, puis saisis les cotes en t’aidant des images.' },
+];
 function NewProject({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
   const [name, setName] = useState('Ma chambre'); const [space, setSpace] = useState<SpaceKind>('appartement');
   const [w, setW] = useState(400), [l, setL] = useState(400), [h, setH] = useState(250); const [m, setM] = useState({ width: false, length: false, height: false });
-  const [mode, setMode] = useState<'manual' | 'photos'>('manual');
-  const create = () => { const r = newRoom(name, w, l, h, m); const p = newProject(name, space, r); onCreate(mode === 'photos' ? { ...p, notes: 'start:photos' } : p); };
+  const [mode, setMode] = useState<StartMode>('rect'); const [file, setFile] = useState<File | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const create = async () => {
+    const r = newRoom(name, w, l, h, mode === 'rect' ? m : { width: false, length: false, height: m.height }); const p = newProject(name, space, r);
+    if (mode === 'import') {
+      if (!file) { setErr('Choisis d’abord le fichier (image ou PDF).'); return; }
+      try { setBusy(true); r.underlay = await fileToUnderlay(file, r); } catch (e) { setBusy(false); setErr('Lecture impossible : ' + (e as Error).message); return; }
+    }
+    onCreate(mode === 'rect' ? p : { ...p, notes: 'start:' + mode });
+  };
   const B = (k: 'width' | 'length' | 'height') => <button className={'badge ' + (m[k] ? 'ok' : 'est')} style={{ border: 0, cursor: 'pointer' }} onClick={() => setM({ ...m, [k]: !m[k] })}>{m[k] ? 'cote mesurée' : 'estimation'}</button>;
   return (
-    <Modal onClose={onClose}><h2>Nouveau projet</h2><p className="muted" style={{ marginTop: 0 }}>Une pièce rectangulaire pour commencer ; ouvertures, murs et meubles s'ajoutent ensuite.</p>
+    <Modal onClose={onClose} wide><h2>Créer mon espace</h2>
       <div className="stack">
-        <label className="f">Nom<input type="text" data-testid="np-name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="f">Rangé dans<Seg value={space} onChange={setSpace} options={[{ v: 'appartement', label: 'Appartement' }, { v: 'maison', label: 'Future maison' }, { v: 'autre', label: 'Autre' }]} /></label>
-        <div className="grid3">
+        <div className="modes" data-testid="start-modes">{MODES.map((x) => <button key={x.v} className={'mode' + (mode === x.v ? ' on' : '')} data-testid={'mode-' + x.v} onClick={() => { setMode(x.v); setErr(null); }}><Icon n={x.icon} /><b>{x.t}</b><span>{x.d}</span></button>)}</div>
+        <div className="grid2">
+          <label className="f">Nom<input type="text" data-testid="np-name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="f">Rangé dans<Seg value={space} onChange={setSpace} options={[{ v: 'appartement', label: 'Appartement' }, { v: 'maison', label: 'Future maison' }, { v: 'autre', label: 'Autre' }]} /></label>
+        </div>
+        {mode === 'rect' ? <div className="grid3">
           <div className="stack" style={{ gap: 4 }}><Num label="Largeur (cm)" value={w} min={100} max={3000} unit="" testid="np-w" onChange={setW} />{B('width')}</div>
           <div className="stack" style={{ gap: 4 }}><Num label="Longueur (cm)" value={l} min={100} max={3000} unit="" testid="np-l" onChange={setL} />{B('length')}</div>
           <div className="stack" style={{ gap: 4 }}><Num label="Hauteur (cm)" value={h} min={150} max={500} unit="" testid="np-h" onChange={setH} />{B('height')}</div>
-        </div>
-        <div className="note">Une cote marquée « estimation » est signalée partout : <b>seules les cotes mesurées font foi</b>. Tu pourras tout corriger plus tard.</div>
-        <label className="f">Point de départ<Seg value={mode} onChange={setMode} options={[{ v: 'manual', label: 'Création manuelle' }, { v: 'photos', label: "Commencer par les photos" }]} /></label>
-        <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={onClose}>Annuler</button><button className="btn primary" data-testid="np-create" onClick={create}>Créer le projet</button></div>
+        </div> : <div className="grid3"><div className="stack" style={{ gap: 4 }}><Num label="Hauteur sous plafond (cm)" value={h} min={150} max={500} unit="" testid="np-h" onChange={setH} />{B('height')}</div></div>}
+        {mode === 'draw' && <div className="note">Le plan s’ouvre avec l’outil <b>Dessiner</b> : clique le premier angle, tape chaque longueur puis <span className="kbd">Entrée</span>. Les cotes sont marquées « estimées » jusqu’à ce que tu les confirmes comme mesurées.</div>}
+        {mode === 'import' && <>
+          <label className="btn" style={{ alignSelf: 'flex-start' }}><Icon n="upload" />{file ? file.name : 'Choisir une image ou un PDF…'}<input hidden type="file" accept="image/*,application/pdf,.pdf" data-testid="np-file" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setErr(null); }} /></label>
+          <div className="note warn"><b>Honnêtement :</b> la reconnaissance automatique des murs sur un croquis n’est pas encore disponible. Tu étalonnes l’échelle (2 clics + une cote connue), puis tu décalques le plan. <b>Aucune cote n’est déduite ni inventée.</b></div>
+        </>}
+        {mode === 'photos' && <div className="note warn"><b>Honnêtement :</b> la reconstruction 3D automatique à partir de photos n’est pas encore disponible (elle demande un service de photogrammétrie ou d’IA, voir l’audit). Les photos servent de référence, classées par mur ; les cotes restent saisies par toi.</div>}
+        {err && <div className="note err" data-testid="np-err">{err}</div>}
+        <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={onClose}>Annuler</button><button className="btn primary" data-testid="np-create" disabled={busy} onClick={() => void create()}>{busy ? 'Lecture…' : 'Créer'}</button></div>
       </div></Modal>
   );
 }
@@ -103,13 +127,13 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
     try { const p = await parseProjectJSON(await f.text()); if (list.some((x) => x.id === p.id)) p.id = uid('prj'); p.updatedAt = Date.now(); await saveProject(p); await load(); alert('Projet importé : ' + p.name); } catch (e) { alert((e as Error).message); }
   };
   const apts = list.filter((p) => p.space === 'appartement'), house = list.filter((p) => p.space === 'maison');
-  const grid = (arr: Project[], showNew = true) => <div className="cards">{showNew && <button className="newcard" data-testid="new-project" onClick={() => setNp(true)}><div><Icon n="plus" /><div style={{ fontWeight: 600, marginTop: 6 }}>Nouveau projet</div><div className="muted small">Pièce, appartement ou maison</div></div></button>}
+  const grid = (arr: Project[], showNew = true) => <div className="cards">{showNew && <button className="newcard" data-testid="new-project" onClick={() => setNp(true)}><div><Icon n="plus" /><div style={{ fontWeight: 600, marginTop: 6 }}>Créer mon espace</div><div className="muted small">Dessin, croquis, photos ou cotes</div></div></button>}
     {arr.map((p) => <Card key={p.id} p={p} all={list} onOpen={() => onOpen(p)} onChanged={load} />)}</div>;
   const NavBtn = ({ id, icon, label, n }: { id: Nav; icon: string; label: string; n?: number }) => <button className={'nav' + (nav === id ? ' on' : '')} data-testid={'nav-' + id} onClick={() => setNav(id)}><Icon n={icon} />{label}{n !== undefined && <span className="n">{n}</span>}</button>;
   return (
     <div className="dash">
       <aside className="side">
-        <div className="brand"><i><Icon n="house" /></i>ROOM DESIGN STUDIO</div>
+        <div className="brand"><Logo size={36} /></div>
         <NavBtn id="home" icon="home" label="Accueil" /><NavBtn id="rooms" icon="cube" label="Mes pièces" n={list.length} /><NavBtn id="apts" icon="building" label="Mes appartements" n={apts.length} />
         <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="inspo" icon="image" label="Mes inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
         <div style={{ flex: 1 }} /><button className="btn" onClick={() => importRef.current?.click()}><Icon n="upload" />Importer un projet (.rds.json)</button>
@@ -119,7 +143,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
       <main className="main">
         {nav === 'home' && <>
           <div className="hero"><div><h1>Bonjour 👋</h1><p>Transforme tes pièces en espaces 3D modifiables : cotes réelles, meubles, cadres de maillots, versions et exports.</p></div>
-            <button className="btn primary" onClick={() => setNp(true)}><Icon n="plus" />Nouveau projet</button></div>
+            <button className="btn primary" onClick={() => setNp(true)}><Icon n="plus" />Créer mon espace</button></div>
           <div className="stats"><div className="card stat"><b>{list.length}</b><span>pièces</span></div><div className="card stat"><b>{apts.length}</b><span>appartements</span></div><div className="card stat"><b>{list.reduce((a, p) => a + p.rooms.reduce((b, r) => b + r.items.length, 0), 0)}</b><span>objets placés</span></div><div className="card stat"><b>{list.reduce((a, p) => a + p.versions.length, 0)}</b><span>versions</span></div></div>
           <h2 className="sec">Mes derniers travaux</h2>{grid(list.slice(0, 5))}
         </>}

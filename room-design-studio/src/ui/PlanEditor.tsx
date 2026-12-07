@@ -8,10 +8,11 @@ import { deleteVertex, moveVertex, normalize, offsetWall, replaceOutline, setWal
 import { OPENING_DEFAULT, OPENING_LABEL } from '../model/openings';
 import { uid } from '../model/catalog';
 import { roomPos } from '../model/house';
-import { getBlob, putBlob } from '../store/storage';
+import { getBlob } from '../store/storage';
+import { fileToUnderlay, isPdf } from '../model/underlay';
 import { Icon, Num } from './common';
 
-type Tool = 'select' | 'draw' | 'rect' | 'calibrate' | 'underlay' | 'place' | OpeningKind;
+export type Tool = 'select' | 'draw' | 'rect' | 'calibrate' | 'underlay' | 'place' | OpeningKind;
 type Sel = { k: 'wall' | 'vertex' | 'opening'; id: string } | null;
 type P = { x: number; z: number };
 interface VB { x: number; z: number; w: number }
@@ -39,20 +40,20 @@ const TOOLS: { t: Tool; label: string; icon: string; tip: string }[] = [
 const ANG = 15; // aimantation angulaire (°)
 const EST = '#c46a00', INK = '#1c1c1e', SEL = '#0a84ff';
 
-export function PlanEditor({ snap }: { snap: number }) {
+export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: Tool }) {
   const p = useStore((s) => s.project)!; const room = activeRoom(p);
   const update = useStore((s) => s.update), updateRoom = useStore((s) => s.updateRoom), itemSel = useStore((s) => s.selection), select = useStore((s) => s.select);
   const wrap = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ W: 800, H: 600 });
   const [vb, setVb] = useState<VB>({ x: -60, z: -60, w: 600 });
-  const [tool, setTool] = useState<Tool>('select');
+  const [tool, setTool] = useState<Tool>(initialTool ?? 'select');
   const [sel, setSel] = useState<Sel>(null);
   const [pts, setPts] = useState<P[]>([]);           // dessin en cours
   const [cur, setCur] = useState<P | null>(null);     // curseur (cm)
   const [typed, setTyped] = useState('');
   const [free, setFree] = useState(false);             // Alt : sans aimantation
   const [cal, setCal] = useState<P[]>([]); const [calLen, setCalLen] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(initialTool === 'calibrate' ? 'Croquis importé, échelle NON étalonnée. Clique 2 points dont tu connais la distance réelle (ex. une cote écrite sur le croquis), puis saisis-la.' : null);
   const [ulUrl, setUlUrl] = useState<string | null>(null);
   const drag = useRef<Drag | null>(null), pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ d: number; vb: VB; c: P } | null>(null);
   const walls = useMemo(() => roomWalls(room), [room.outline]); // eslint-disable-line
@@ -138,21 +139,9 @@ export function PlanEditor({ snap }: { snap: number }) {
   };
   const importUnderlay = async (f: File) => {
     try {
-      let blob: Blob = f;
-      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-        setMsg('Lecture du PDF…');
-        const [pdfjs, wk] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
-        pdfjs.GlobalWorkerOptions.workerSrc = wk.default;
-        const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, page = await doc.getPage(1);
-        const v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 2200 / v0.width), vp = page.getViewport({ scale: sc });
-        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-        const ctx = c.getContext('2d')!; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-        await page.render({ canvasContext: ctx, viewport: vp } as any).promise;
-        blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
-      }
-      const bmp = await createImageBitmap(blob), id = uid('ul'); await putBlob(id, blob);
-      const b = bbox(room.outline), wcm = Math.max(200, b.maxX - b.minX) * 1.2;
-      updateRoom('Fond de plan', (r) => { r.underlay = { blobId: id, name: f.name, x: b.minX - wcm * 0.08, z: b.minZ - wcm * 0.08, cmPerPx: wcm / bmp.width, widthPx: bmp.width, heightPx: bmp.height, opacity: 0.55, calibrated: false }; });
+      if (isPdf(f)) setMsg('Lecture du PDF…');
+      const u = await fileToUnderlay(f, room);
+      updateRoom('Fond de plan', (r) => { r.underlay = u; });
       setTool('calibrate'); setCal([]); setMsg('Fond importé, échelle NON étalonnée. Clique 2 points dont tu connais la distance réelle (ex. une cote écrite), puis saisis-la.');
     } catch (e) { setMsg('Import impossible : ' + (e as Error).message); }
   };
