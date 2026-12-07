@@ -63,7 +63,9 @@ export class Engine {
   resize() {
     const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1;
     this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = '100%'; this.renderer.domElement.style.height = '100%';
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.invalidate();
+    const prev = this.camera.aspect; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.invalidate();
+    // changement de disposition (plan / 3D / partagé) : recadre la vue si les proportions changent nettement
+    if (this.room && w > 16 && h > 16 && this.view !== 'walk' && this.view !== 'human' && Math.abs(Math.log(prev / (w / h))) > 0.25) this.setView(this.view, false);
   }
 
   // ── contenu ──────────────────────────────────────────────────────────────
@@ -128,7 +130,7 @@ export class Engine {
     this.controls.minDistance = human ? 0.001 : 0.3; this.controls.maxDistance = 40;
     let pos = new THREE.Vector3(), tgt = c.clone(), fov = 45; const up = new THREE.Vector3(0, 1, 0);
     const half = Math.tan(THREE.MathUtils.degToRad(fov / 2)), asp = this.camera.aspect;
-    if (v === 'orbit') { const k = Math.max(W, L); pos.set(c.x + k * 0.95, H + k * 0.85, c.z + k * 1.15); }
+    if (v === 'orbit') { const k = Math.max(W, L) * Math.max(1, 1.3 / asp); pos.set(c.x + k * 0.95, H + k * 0.85, c.z + k * 1.15); }
     else if (v === 'top') { const d = Math.max(L / 2 / half, W / 2 / (half * asp)) * 1.12 + H * 0.6; pos.set(c.x, d, c.z + 0.001); tgt.set(c.x, 0, c.z); up.set(0, 0, -1); }
     else if (v === 'human') {
       const s = this.startSpot(); fov = 70; pos.set(m(s.x), 1.6, m(s.z));
@@ -381,7 +383,7 @@ export class Engine {
   // ── sorties ──────────────────────────────────────────────────────────────
   async capture(width = 1600, type: 'image/png' | 'image/jpeg' = 'image/png'): Promise<Blob> {
     const el = this.renderer.domElement, w0 = el.width, h0 = el.height, pr = this.renderer.getPixelRatio();
-    const h = Math.round((width * h0) / w0);
+    const h = w0 < 16 || h0 < 16 ? Math.round(width * 9 / 16) : Math.round((width * h0) / w0); // vue 3D masquée (mode plan) : 16:9
     if (this.helper) this.helper.visible = false;
     this.renderer.setPixelRatio(1); this.renderer.setSize(width, h, false);
     this.camera.aspect = width / h; this.camera.updateProjectionMatrix();

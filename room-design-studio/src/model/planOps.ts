@@ -7,6 +7,9 @@ export function rectOutline(w: number, l: number): Vertex[] {
   // ids N/E/S/W : compatibilité avec les projets v1 (mur A = N, B = E, C = S, D = W)
   return [{ id: 'N', x: 0, z: 0 }, { id: 'E', x: w, z: 0 }, { id: 'S', x: w, z: l }, { id: 'W', x: 0, z: l }];
 }
+let lastShift = { dx: 0, dz: 0 };
+/** Translation appliquée par le dernier `normalize` (l'éditeur de plan s'en sert pour garder la vue immobile). */
+export function takeShift() { const s = lastShift; lastShift = { dx: 0, dz: 0 }; return s; }
 /** Remet le contour dans le bon sens, à l'origine (0,0), et recalcule l'emprise. Les objets suivent. */
 export function normalize(room: Room) {
   const v = room.outline;
@@ -23,6 +26,7 @@ export function normalize(room: Room) {
     for (const p of room.outline) { p.x -= dx; p.z -= dz; }
     for (const it of room.items) if (!it.mount) { it.x -= dx; it.z -= dz; }
     if (room.underlay) { room.underlay.x -= dx; room.underlay.z -= dz; }
+    lastShift = { dx: lastShift.dx + dx, dz: lastShift.dz + dz };
   }
   for (const p of room.outline) { p.x = Math.round(p.x * 100) / 100; p.z = Math.round(p.z * 100) / 100; }
   room.width = Math.round((b.maxX - b.minX) * 100) / 100; room.length = Math.round((b.maxZ - b.minZ) * 100) / 100;

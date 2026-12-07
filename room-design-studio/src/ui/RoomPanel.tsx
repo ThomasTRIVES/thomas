@@ -4,11 +4,11 @@ import { uid } from '../model/catalog';
 import { type Opening, type OpeningKind, type WallId } from '../model/types';
 import { area, isRectangular, perimeter, roomWalls, validateRoom, wallColor, wallLength } from '../model/geometry';
 import { setRect } from '../model/planOps';
+import { OPENING_DEFAULT, OPENING_LABEL } from '../model/openings';
 import { FLOORS } from '../three/textures';
 import { Icon, Num } from './common';
 
-const KIND: Record<OpeningKind, string> = { door: 'Porte', window: 'Fenêtre', radiator: 'Radiateur', outlet: 'Prise', switch: 'Interrupteur' };
-const DEF: Record<OpeningKind, [number, number, number, number]> = { door: [0, 0, 83, 204], window: [0, 100, 120, 125], radiator: [0, 15, 80, 60], outlet: [0, 30, 8, 8], switch: [0, 105, 8, 8] };
+const KIND = OPENING_LABEL, DEF = OPENING_DEFAULT;
 const AMBIANCES = [
   { n: 'Moderne', walls: '#ecebe8', floor: 'beton', fc: '#a9a49b' },
   { n: 'Chaleureux', walls: '#eadfce', floor: 'parquet', fc: '#c9a97c' },

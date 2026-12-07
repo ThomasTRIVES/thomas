@@ -5,6 +5,7 @@ import { roomWalls, validateRoom } from '../model/geometry';
 import { deleteItem, duplicateItem, patchItem } from '../store/actions';
 import { Viewport } from './Viewport';
 import { Icon } from './common';
+import { PlanEditor } from './PlanEditor';
 import { Inspector } from './Inspector';
 import { RoomPanel } from './RoomPanel';
 import { LibraryPanel } from './LibraryPanel';
@@ -28,6 +29,8 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
   const sel = useStore((s) => s.selection), view = useStore((s) => s.view), setView = useStore((s) => s.setView);
   const saveState = useStore((s) => s.saveState); const canUndo = useStore((s) => s.past.length > 0), canRedo = useStore((s) => s.future.length > 0);
   const [tab, setTab] = useState<Tab>(startTab ?? (p.photos.length && !room.items.length ? 'photos' : 'room'));
+  const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (localStorage.getItem('rds.center') as any) || '3d');
+  const setCenter = (c: 'plan' | '3d' | 'split') => { setCenterS(c); localStorage.setItem('rds.center', c); };
   const [menu, setMenu] = useState(false); const [compare, setCompare] = useState<string | null>(null); const [snap, setSnap] = useState(1);
   const up = useStore((s) => s.update);
   const warns = validateRoom(room);
@@ -74,6 +77,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
         <button className="btn ghost icon" onClick={exit} title="Retour au tableau de bord" data-testid="back"><Icon n="back" /></button>
         <input className="title" value={p.name} data-testid="project-name" onChange={(e) => up('Renommer le projet', (d) => { d.name = e.target.value; }, { coalesce: 'name', history: false })} />
         <span className="muted small">{room.name}</span>
+        <div className="cmode" data-testid="center-mode">{([['plan', 'Plan 2D', 'top'], ['split', 'Plan + 3D', 'cols'], ['3d', '3D', 'cube']] as const).map(([c, l, ic]) => <button key={c} className={'btn sm' + (center === c ? ' on' : '')} data-testid={'center-' + c} onClick={() => setCenter(c)}><Icon n={ic} />{l}</button>)}</div>
         <div className="sp" />
         <span className="status" data-testid="save-state"><i className={'dot' + (saveState === 'saved' ? '' : ' dirty')} />{saveState === 'saved' ? 'Enregistré' : 'Enregistrement…'}</span>
         <button className="btn icon" onClick={() => useStore.getState().undo()} disabled={!canUndo} title="Annuler (Ctrl+Z)" data-testid="undo"><Icon n="undo" /></button>
@@ -103,14 +107,17 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
           {tab === 'versions' && <VersionsPanel compare={compare} setCompare={setCompare} />}
           {tab === 'assistant' && <div className="sect"><h3>Assistant d'aménagement</h3><div className="note warn"><b>Pas encore disponible (phase 6).</b> L'assistant IA qui modifie la scène n'est pas simulé. En attendant, utilise les ambiances (onglet Pièce), la composition automatique de murs (onglet Maillots) et l'historique de versions.</div><div className="muted small" style={{ marginTop: 10, lineHeight: 1.6 }}>Prévu : « optimise ma chambre », « propose 3 dispositions », « remplace mon armoire par un dressing », comparaison avant/après avant chaque modification.</div></div>}
         </div>
-        <div className="vp">
+        <div className={'vp center-' + (cmpRoom ? '3d' : center)}>
           {cmpRoom ? <div className="split">
             <div className="vp"><span className="lab">Version : {p.versions.find((v) => v.id === compare)?.name}</span><Viewport room={cmpRoom} main={false} /></div>
             <div className="vp"><span className="lab">Actuel</span><Viewport room={room} main={false} /></div></div> : <>
+            {center !== '3d' && <div className="vp planpane"><PlanEditor snap={snap} /></div>}
+            <div className="vp vp3d">
             <Viewport room={room} snap={snap} />
             <div className="vhint">Glisser : orbiter · molette : zoom · clic droit : déplacer<br />Clic sur un objet : sélectionner, puis glisser pour le déplacer · <span className="kbd">R</span> pivoter · <span className="kbd">Suppr</span></div>
             {!!warns.length && <div className="vwarn" data-testid="warnings">{warns.slice(0, 4).map((w, i) => <div key={i} className={w.level === 'warn' ? 'warn' : ''}>{w.text}</div>)}{warns.length > 4 && <div className="warn">+ {warns.length - 4} autre(s) dans l'onglet Pièce</div>}</div>}
-            <div className="vbar">{[...VIEWS, ...roomWalls(room).map((w) => ({ v: `wall-${w.id}` as ViewMode, label: w.label.split(' ')[1], icon: 'wall' }))].map((v) => <ViewBtn key={v.v} {...v} />)}</div></>}
+            <div className="vbar">{[...VIEWS, ...roomWalls(room).map((w) => ({ v: `wall-${w.id}` as ViewMode, label: w.label.split(' ')[1], icon: 'wall' }))].map((v) => <ViewBtn key={v.v} {...v} />)}</div></div>
+          </>}
         </div>
         {sel && !compare && <div className="right"><Inspector key={sel} id={sel} /></div>}
       </div>
