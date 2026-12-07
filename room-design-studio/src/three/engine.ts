@@ -106,9 +106,11 @@ export class Engine {
     this.sun.intensity = P.sun; this.sun.color.set(P.sunC); this.amb.intensity = P.amb; this.hemi.intensity = P.hemi; this.renderer.toneMappingExposure = P.exp; this.lamp.intensity = P.lamp; this.lamp.visible = P.lamp > 0; // plafonnier générique (pas un objet du projet)
     (this as any).sky = P.sky; this.applyBackground(); this.placeSun(); this.invalidate();
   }
+  private dark = false;
+  setDark(d: boolean) { if (this.dark === d) return; this.dark = d; this.applyBackground(); this.invalidate(); }
   private applyBackground() {
     const walkLike = this.view === 'walk' || this.view === 'human';
-    this.scene.background = new THREE.Color(walkLike ? (this as any).sky ?? '#cfe2ef' : '#e9e4da');
+    this.scene.background = new THREE.Color(walkLike ? (this as any).sky ?? '#cfe2ef' : (this.dark ? '#1a1917' : '#e9e4da'));
     this.ground.visible = walkLike;
     if (this.built) this.built.ceiling.visible = walkLike;
   }

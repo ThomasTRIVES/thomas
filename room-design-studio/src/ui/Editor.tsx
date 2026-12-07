@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ThemeToggle } from './ThemeToggle';
 import { useStore, type ViewMode } from '../store/store';
 import { activeRoom } from '../model/defaults';
 import { roomWalls, validateRoom } from '../model/geometry';
@@ -86,6 +87,7 @@ export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m
         <div className="cmode" data-testid="center-mode">{([['plan', 'Plan 2D', 'top'], ['split', 'Plan + 3D', 'cols'], ['3d', '3D', 'cube']] as const).map(([c, l, ic]) => <button key={c} className={'btn sm' + (center === c ? ' on' : '')} data-testid={'center-' + c} onClick={() => setCenter(c)} title={l}><Icon n={ic} /><span className="lbl">{l}</span></button>)}</div>
         <div className="sp" />
         <span className="status" data-testid="save-state"><i className={'dot' + (saveState === 'saved' ? '' : ' dirty')} />{saveState === 'saved' ? 'Enregistré' : 'Enregistrement…'}</span>
+        <ThemeToggle />
         <button className="btn icon" onClick={() => useStore.getState().undo()} disabled={!canUndo} title="Annuler (Ctrl+Z)" data-testid="undo"><Icon n="undo" /></button>
         <button className="btn icon" onClick={() => useStore.getState().redo()} disabled={!canRedo} title="Rétablir (Ctrl+Y)" data-testid="redo"><Icon n="redo" /></button>
         <select style={{ width: 92 }} value={snap} onChange={(e) => setSnap(+e.target.value)} title="Aimantation"><option value={0}>Libre</option><option value={1}>1 cm</option><option value={5}>5 cm</option><option value={10}>10 cm</option></select>

@@ -3,11 +3,13 @@ import { Engine } from '../three/engine';
 import { viewApi } from '../three/viewApi';
 import type { Room } from '../model/types';
 import { useStore } from '../store/store';
+import { useTheme } from '../ui/theme';
 
 export function Viewport({ room, main = true, snap = 1 }: { room: Room; main?: boolean; snap?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const eng = useRef<Engine | null>(null);
   const selection = useStore((s) => s.selection), view = useStore((s) => s.view);
+  const theme = useTheme();
   const roomRef = useRef(room); roomRef.current = room;
 
   useEffect(() => {
@@ -30,5 +32,6 @@ export function Viewport({ room, main = true, snap = 1 }: { room: Room; main?: b
   useEffect(() => { if (main) eng.current?.setSelection(selection); }, [selection, main]);
   useEffect(() => { if (main) eng.current?.setView(view); }, [view, main]);
   useEffect(() => { if (eng.current) eng.current.snap = snap; }, [snap]);
+  useEffect(() => { eng.current?.setDark(theme === 'dark'); }, [theme]);
   return <div className="cv" ref={ref} />;
 }

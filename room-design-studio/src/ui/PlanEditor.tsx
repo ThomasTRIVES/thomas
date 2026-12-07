@@ -1,5 +1,6 @@
 // Éditeur de plan 2D coté (SVG, unités = cm). Toute modification passe par le store : la 3D suit automatiquement.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PLAN_COLORS, useTheme } from './theme';
 import { useStore } from '../store/store';
 import { activeRoom } from '../model/defaults';
 import type { Opening, OpeningKind, Room } from '../model/types';
@@ -38,9 +39,11 @@ const TOOLS: { t: Tool; label: string; icon: string; tip: string }[] = [
   { t: 'switch', label: 'Inter.', icon: 'light', tip: 'Cliquer sur un mur pour poser un interrupteur' },
 ];
 const ANG = 15; // aimantation angulaire (°)
-const EST = '#c46a00', INK = '#1c1c1e', SEL = '#0a84ff';
+const SEL = '#0a84ff';
+let C: (typeof PLAN_COLORS)['light'] = PLAN_COLORS.light; // palette du thème courant (mise à jour à chaque rendu)
 
 export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: Tool }) {
+  C = PLAN_COLORS[useTheme()];
   const p = useStore((s) => s.project)!; const room = activeRoom(p);
   const update = useStore((s) => s.update), updateRoom = useStore((s) => s.updateRoom), itemSel = useStore((s) => s.selection), select = useStore((s) => s.select);
   const wrap = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
@@ -305,7 +308,7 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
   const ul = room.underlay;
   const minor = 10 / k >= 7, gridStep = minor ? 10 : 50;
 
-  const dim = (a: P, b: P, off: number, label: string, color = INK, key?: string, testid?: string) => {
+  const dim = (a: P, b: P, off: number, label: string, color: string = C.ink, key?: string, testid?: string) => {
     const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * off, nz = dx / L * off;
     const A = { x: a.x + nx, z: a.z + nz }, B = { x: b.x + nx, z: b.z + nz }, deg = Math.atan2(dz, dx) * 180 / Math.PI, m = { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
     const tick = 5 * k, td = { x: (dx / L + nx / Math.abs(off || 1)) * tick, z: (dz / L + nz / Math.abs(off || 1)) * tick };
@@ -316,7 +319,7 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
       <line x1={A.x} y1={A.z} x2={B.x} y2={B.z} stroke={color} strokeWidth={lw} />
       <line x1={A.x - td.x} y1={A.z - td.z} x2={A.x + td.x} y2={A.z + td.z} stroke={color} strokeWidth={lw * 1.4} />
       <line x1={B.x - td.x} y1={B.z - td.z} x2={B.x + td.x} y2={B.z + td.z} stroke={color} strokeWidth={lw * 1.4} />
-      <text x={lx} y={lz} fontSize={fs} fill={color} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${readable(deg)} ${lx} ${lz})`} style={{ paintOrder: 'stroke', stroke: '#fbfaf7', strokeWidth: 3 * k, fontWeight: 600 }}>{label}</text>
+      <text x={lx} y={lz} fontSize={fs} fill={color} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${readable(deg)} ${lx} ${lz})`} style={{ paintOrder: 'stroke', stroke: C.halo, strokeWidth: 3 * k, fontWeight: 600 }}>{label}</text>
     </g>;
   };
   const fmt = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
@@ -327,38 +330,38 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}
         style={{ cursor: tool === 'select' ? (drag.current?.k === 'pan' ? 'grabbing' : 'default') : tool === 'underlay' || tool === 'place' ? 'move' : 'crosshair' }}>
         <defs>
-          <pattern id="pg" width={gridStep} height={gridStep} patternUnits="userSpaceOnUse"><path d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`} fill="none" stroke="#d9d3c6" strokeWidth={0.6 * k} /></pattern>
-          <pattern id="pG" width={100} height={100} patternUnits="userSpaceOnUse"><rect width={100} height={100} fill="url(#pg)" /><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#c4bba9" strokeWidth={1 * k} /></pattern>
-          <pattern id="hatch" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1={0} y1={0} x2={0} y2={6} stroke="#9a9384" strokeWidth={1.2} /></pattern>
+          <pattern id="pg" width={gridStep} height={gridStep} patternUnits="userSpaceOnUse"><path d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`} fill="none" stroke={C.grid} strokeWidth={0.6 * k} /></pattern>
+          <pattern id="pG" width={100} height={100} patternUnits="userSpaceOnUse"><rect width={100} height={100} fill="url(#pg)" /><path d="M 100 0 L 0 0 0 100" fill="none" stroke={C.gridMaj} strokeWidth={1 * k} /></pattern>
+          <pattern id="hatch" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1={0} y1={0} x2={0} y2={6} stroke={C.hatch} strokeWidth={1.2} /></pattern>
         </defs>
         <rect x={vb.x} y={vb.z} width={vb.w} height={vh} fill="url(#pG)" />
         {ul && ulUrl && <image href={ulUrl} x={ul.x} y={ul.z} width={ul.widthPx * ul.cmPerPx} height={ul.heightPx * ul.cmPerPx} opacity={ul.opacity} preserveAspectRatio="none" data-testid="plan-underlay" style={{ pointerEvents: 'none' }} />}
         {others.map((o) => { const b = bbox(o.pts); return <g key={o.r.id} data-hit={'room:' + o.r.id} data-testid={'plan-ghost-' + o.r.id} style={{ cursor: 'pointer' }}>
-          <polygon points={pl(o.pts)} fill="#e8e2d6" stroke="#9e968a" strokeWidth={t} strokeLinejoin="miter" paintOrder="stroke" opacity={0.85} />
-          <text x={(b.minX + b.maxX) / 2} y={(b.minZ + b.maxZ) / 2} fontSize={fs * 1.1} textAnchor="middle" dominantBaseline="middle" fill="#6f685c" style={{ pointerEvents: 'none' }}>{o.r.name}</text></g>; })}
-        <polygon points={pl(room.outline)} fill="#f7f3ec" fillOpacity={ul ? 0.35 : 0.92} />
+          <polygon points={pl(o.pts)} fill={C.ghostFill} stroke={C.ghostStroke} strokeWidth={t} strokeLinejoin="miter" paintOrder="stroke" opacity={0.85} />
+          <text x={(b.minX + b.maxX) / 2} y={(b.minZ + b.maxZ) / 2} fontSize={fs * 1.1} textAnchor="middle" dominantBaseline="middle" fill={C.ghostText} style={{ pointerEvents: 'none' }}>{o.r.name}</text></g>; })}
+        <polygon points={pl(room.outline)} fill={C.floor} fillOpacity={ul ? 0.35 : 0.92} />
         {/* meubles au sol */}
         {room.items.filter((it) => !it.hidden).map((it) => {
           const rc = itemRect(room, it), c = corners(rc).map(([x, z]) => ({ x, z })), on = itemSel === it.id;
           if (it.mount) { const w = walls.find((x) => x.id === it.mount!.wall); if (!w) return null; const o = outerSize(it), a = at(w, it.mount.u - o.w / 2, 2), b = at(w, it.mount.u + o.w / 2, 2);
-            return <line key={it.id} data-hit={'item:' + it.id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} stroke={on ? SEL : it.jersey ? '#8a5a2b' : '#6b6b70'} strokeWidth={Math.max(4, it.d) } strokeLinecap="butt" opacity={0.85} />; }
+            return <line key={it.id} data-hit={'item:' + it.id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} stroke={on ? SEL : it.jersey ? '#8a5a2b' : C.item} strokeWidth={Math.max(4, it.d) } strokeLinecap="butt" opacity={0.85} />; }
           return <g key={it.id} data-hit={'item:' + it.id} style={{ cursor: it.locked ? 'not-allowed' : 'move' }}>
-            <polygon points={pl(c)} fill={it.type === 'rug' ? 'rgba(160,140,110,.18)' : 'rgba(255,255,255,.78)'} stroke={on ? SEL : '#6b6b70'} strokeWidth={(on ? 2.2 : 1.1) * k} strokeDasharray={it.type === 'rug' ? `${4 * k} ${3 * k}` : undefined} />
-            {Math.min(rc.hw, rc.hd) * 2 / k > 26 && <text x={rc.cx} y={rc.cz} fontSize={Math.min(fs, rc.hw * 0.5)} textAnchor="middle" dominantBaseline="middle" fill="#3a3a3e" style={{ pointerEvents: 'none' }}>{it.name}</text>}
+            <polygon points={pl(c)} fill={it.type === 'rug' ? 'rgba(160,140,110,.18)' : C.itemFill} stroke={on ? SEL : C.item} strokeWidth={(on ? 2.2 : 1.1) * k} strokeDasharray={it.type === 'rug' ? `${4 * k} ${3 * k}` : undefined} />
+            {Math.min(rc.hw, rc.hd) * 2 / k > 26 && <text x={rc.cx} y={rc.cz} fontSize={Math.min(fs, rc.hw * 0.5)} textAnchor="middle" dominantBaseline="middle" fill={C.itemText} style={{ pointerEvents: 'none' }}>{it.name}</text>}
             {on && Math.min(rc.hw, rc.hd) * 2 / k > 40 && <text x={rc.cx} y={rc.cz + fs * 1.2} fontSize={fs * 0.85} textAnchor="middle" dominantBaseline="middle" fill={SEL} style={{ pointerEvents: 'none' }}>{fmt(it.w)} × {fmt(it.d)}</text>}
           </g>;
         })}
         {/* murs */}
         {walls.map((w, i) => {
           const j = (i + 1) % n, on = selWall?.id === w.id;
-          return <polygon key={w.id} data-hit={'wall:' + w.id} data-testid={'plan-wall-' + w.id} points={pl([room.outline[i], room.outline[j], outer[j], outer[i]])} fill={on ? SEL : '#2f2f33'} style={{ cursor: tool === 'select' ? 'move' : undefined }} />;
+          return <polygon key={w.id} data-hit={'wall:' + w.id} data-testid={'plan-wall-' + w.id} points={pl([room.outline[i], room.outline[j], outer[j], outer[i]])} fill={on ? SEL : C.wall} style={{ cursor: tool === 'select' ? 'move' : undefined }} />;
         })}
         {/* ouvertures */}
         {room.openings.map((o) => {
           const w = walls.find((x) => x.id === o.wall); if (!w) return null;
-          const on = selOp?.id === o.id, col = on ? SEL : '#3a3a3e', a = at(w, o.u), b = at(w, o.u + o.w);
+          const on = selOp?.id === o.id, col = on ? SEL : C.op, a = at(w, o.u), b = at(w, o.u + o.w);
           if (o.kind === 'door' || o.kind === 'window') {
-            const gap = <polygon points={pl([a, b, at(w, o.u + o.w, -t), at(w, o.u, -t)])} fill="#fbfaf7" stroke={col} strokeWidth={lw} />;
+            const gap = <polygon points={pl([a, b, at(w, o.u + o.w, -t), at(w, o.u, -t)])} fill={C.gap} stroke={col} strokeWidth={lw} />;
             if (o.kind === 'window') return <g key={o.id} data-hit={'opening:' + o.id} style={{ cursor: 'ew-resize' }}>{gap}
               {[-t * 0.35, -t * 0.65].map((f) => { const p1 = at(w, o.u, f), p2 = at(w, o.u + o.w, f); return <line key={f} x1={p1.x} y1={p1.z} x2={p2.x} y2={p2.z} stroke={col} strokeWidth={lw} />; })}</g>;
             const leaf = at(w, o.u, o.w);
@@ -372,14 +375,14 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
             <text x={c.x} y={c.z} fontSize={Math.max(5, 7 * k)} textAnchor="middle" dominantBaseline="central" fill={col} style={{ pointerEvents: 'none' }}>{o.kind === 'outlet' ? 'P' : 'I'}</text></g>;
         })}
         {/* cotes des murs (extérieur) : noir = mesuré, orange ≈ = estimé */}
-        {walls.map((w) => { const ms = !!room.measuredWalls?.[w.id]; return dim({ x: w.p0[0], z: w.p0[1] }, { x: w.p1[0], z: w.p1[1] }, -(t + 24 * k), `${fmt(w.len)}${ms ? '' : ' ≈'}`, ms ? INK : EST, 'd' + w.id, 'plan-dim-' + w.id); })}
+        {walls.map((w) => { const ms = !!room.measuredWalls?.[w.id]; return dim({ x: w.p0[0], z: w.p0[1] }, { x: w.p1[0], z: w.p1[1] }, -(t + 24 * k), `${fmt(w.len)}${ms ? '' : ' ≈'}`, ms ? C.ink : C.est, 'd' + w.id, 'plan-dim-' + w.id); })}
         {/* lettres des murs + angles non droits */}
         {walls.map((w, i) => {
           const m = at(w, w.len / 2, 14 * k + 4), ang = interiorAngle(room.outline, i), v = room.outline[i];
           const prevN = walls[(i - 1 + n) % n].n, bis = { x: (prevN[0] + w.n[0]), z: (prevN[1] + w.n[1]) }, bl = Math.hypot(bis.x, bis.z) || 1;
           return <g key={'l' + w.id} style={{ pointerEvents: 'none' }}>
-            <text x={m.x} y={m.z} fontSize={fs * 0.95} textAnchor="middle" dominantBaseline="middle" fill="#8a8578" fontWeight={700}>{w.label.split(' ')[1]}</text>
-            {Math.abs(ang - 90) > 0.5 && <text x={v.x + bis.x / bl * 26 * k} y={v.z + bis.z / bl * 26 * k} fontSize={fs * 0.85} textAnchor="middle" dominantBaseline="middle" fill="#5b5b60">{fmt(ang)}°</text>}
+            <text x={m.x} y={m.z} fontSize={fs * 0.95} textAnchor="middle" dominantBaseline="middle" fill={C.letter} fontWeight={700}>{w.label.split(' ')[1]}</text>
+            {Math.abs(ang - 90) > 0.5 && <text x={v.x + bis.x / bl * 26 * k} y={v.z + bis.z / bl * 26 * k} fontSize={fs * 0.85} textAnchor="middle" dominantBaseline="middle" fill={C.angle}>{fmt(ang)}°</text>}
           </g>;
         })}
         {/* cotes de l'ouverture sélectionnée */}
@@ -392,7 +395,7 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
         {tool === 'draw' && pts.length > 0 && <g style={{ pointerEvents: 'none' }}>
           <polyline points={pl(preview ? [...pts, preview] : pts)} fill="none" stroke={SEL} strokeWidth={2.5 * k} />
           {pts.length >= 2 && preview && <line x1={preview.x} y1={preview.z} x2={pts[0].x} y2={pts[0].z} stroke={SEL} strokeWidth={1 * k} strokeDasharray={`${5 * k} ${4 * k}`} opacity={0.6} />}
-          {pts.map((q, i) => <circle key={i} cx={q.x} cy={q.z} r={(i === 0 ? 7 : 4) * k} fill={i === 0 ? '#fff' : SEL} stroke={SEL} strokeWidth={1.5 * k} />)}
+          {pts.map((q, i) => <circle key={i} cx={q.x} cy={q.z} r={(i === 0 ? 7 : 4) * k} fill={i === 0 ? C.floor : SEL} stroke={SEL} strokeWidth={1.5 * k} />)}
           {pts.slice(1).map((q, i) => dim(pts[i], q, -14 * k, fmt(Math.hypot(q.x - pts[i].x, q.z - pts[i].z)), SEL, 's' + i))}
           {preview && dim(pts[pts.length - 1], preview, -14 * k, `${fmt(Math.hypot(preview.x - pts[pts.length - 1].x, preview.z - pts[pts.length - 1].z))}${typed ? ' ⌨' : ''}`, typed ? '#d70015' : SEL, 'pv')}
         </g>}

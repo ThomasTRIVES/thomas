@@ -7,6 +7,7 @@ import { deleteProject, deleteInspo, getInspoImg, listInspos, listProjects, save
 import { Icon, Modal, Num, fmtDate, Seg } from './common';
 import { parseProjectJSON } from '../three/exporters';
 import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 import { fileToUnderlay } from '../model/underlay';
 
 type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'inspo' | 'saved';
@@ -136,7 +137,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
         <div className="brand"><Logo size={36} /></div>
         <NavBtn id="home" icon="home" label="Accueil" /><NavBtn id="rooms" icon="cube" label="Mes pièces" n={list.length} /><NavBtn id="apts" icon="building" label="Mes appartements" n={apts.length} />
         <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="inspo" icon="image" label="Mes inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
-        <div style={{ flex: 1 }} /><button className="btn" onClick={() => importRef.current?.click()}><Icon n="upload" />Importer un projet (.rds.json)</button>
+        <div style={{ flex: 1 }} /><ThemeToggle label /><button className="btn" onClick={() => importRef.current?.click()}><Icon n="upload" />Importer un projet (.rds.json)</button>
         <input ref={importRef} type="file" accept=".json,application/json" hidden data-testid="import-json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ''; }} />
         <div className="muted small" style={{ padding: '10px 10px 0' }}>Tout est stocké localement dans ce navigateur. Pense à exporter tes projets.</div>
       </aside>
