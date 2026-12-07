@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import { useStore } from '../store/store';
 import { activeRoom } from '../model/defaults';
-import { outerSize, validateRoom, wallLength } from '../model/geometry';
-import { WALLS, WALL_LABEL, type Item } from '../model/types';
+import { outerSize, roomWalls, validateRoom, wallLength } from '../model/geometry';
+import { type Item } from '../model/types';
 import { CATALOG, CATEGORIES } from '../model/catalog';
 import { deleteItem, duplicateItem, patchItem, resizePhoto } from '../store/actions';
 import { Icon, Num } from './common';
@@ -41,7 +41,7 @@ export function Inspector({ id }: { id: string }) {
       </div>
       <div className="sect"><h3>Position</h3>
         {it.mount ? <div className="stack">
-          <label className="f">Mur<select value={it.mount.wall} data-testid="mount-wall" onChange={(e) => P('Changer de mur', (i) => { i.mount!.wall = e.target.value as any; })}>{WALLS.map((w) => <option key={w} value={w}>{WALL_LABEL[w]}</option>)}</select></label>
+          <label className="f">Mur<select value={it.mount.wall} data-testid="mount-wall" onChange={(e) => P('Changer de mur', (i) => { i.mount!.wall = e.target.value; })}>{roomWalls(room).map((w) => <option key={w.id} value={w.id}>{w.label} — {Math.round(w.len)} cm</option>)}</select></label>
           <div className="grid2">
             <Num label="Centre le long du mur" testid="pos-u" value={it.mount.u} onChange={(v) => P('Position', (i) => { i.mount!.u = v; })} />
             <Num label="Hauteur du centre / sol" testid="pos-v" value={it.mount.v} onChange={(v) => P('Position', (i) => { i.mount!.v = v; })} />

@@ -4,7 +4,9 @@
 // Un projet contient plusieurs pièces et niveaux (prêt pour la future maison) ;
 // l'interface v0.1 édite la pièce active.
 // ─────────────────────────────────────────────────────────────────────────────
-export type WallId = 'N' | 'E' | 'S' | 'W';
+/** Identifiant de mur = identifiant de son sommet de départ dans `outline`. */
+export type WallId = string;
+export interface Vertex { id: string; x: number; z: number }
 export type OpeningKind = 'door' | 'window' | 'radiator' | 'outlet' | 'switch';
 export type SpaceKind = 'appartement' | 'maison' | 'autre';
 
@@ -35,19 +37,27 @@ export interface Item {
 export interface FloorSpec { material: string; color: string }
 export interface Room {
   id: string; name: string; level: number;
-  width: number; length: number; height: number;       // cm
+  width: number; length: number; height: number;       // cm — width/length = emprise (boîte englobante) du contour
   measured: { width: boolean; length: boolean; height: boolean };
+  /** Contour intérieur de la pièce (cm), sens tel que la normale intérieure de chaque mur = (-dz, dx). */
+  outline: Vertex[];
+  wallThickness: number;                                 // cm
+  measuredWalls?: Record<WallId, boolean>;               // longueur de mur relevée par l'utilisateur
   wallColors: Record<WallId, string>;
+  underlay?: Underlay;
   ceilingColor: string; floor: FloorSpec;
   openings: Opening[]; items: Item[];
 }
+
+/** Fond de plan (croquis, plan scanné, PDF) calé à l'échelle. */
+export interface Underlay { blobId: string; name: string; x: number; z: number; cmPerPx: number; widthPx: number; heightPx: number; opacity: number; calibrated: boolean }
 
 export interface PhotoMeta { id: string; name: string; kind: 'image' | 'video'; angle: string; addedAt: number }
 export interface Collection { perso: number; joueurs: number; futurs: number }
 export interface VersionSnap { id: string; name: string; createdAt: number; rooms: Room[] }
 
 export interface Project {
-  schema: 'room-design-studio.project'; version: 1;
+  schema: 'room-design-studio.project'; version: 2;
   id: string; name: string; space: SpaceKind;
   createdAt: number; updatedAt: number;
   rooms: Room[]; activeRoomId: string;
@@ -55,8 +65,4 @@ export interface Project {
   versions: VersionSnap[]; notes: string; thumb?: string;
 }
 
-export const WALLS: WallId[] = ['N', 'E', 'S', 'W'];
-export const WALL_LABEL: Record<WallId, string> = {
-  N: 'Mur A (haut du plan)', E: 'Mur B (droite)', S: 'Mur C (bas du plan)', W: 'Mur D (gauche)',
-};
-export const WALL_SHORT: Record<WallId, string> = { N: 'A', E: 'B', S: 'C', W: 'D' };
+export const DEFAULT_WALL_COLOR = '#f1ede4';

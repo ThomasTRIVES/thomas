@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore, type ViewMode } from '../store/store';
 import { activeRoom } from '../model/defaults';
-import { validateRoom } from '../model/geometry';
+import { roomWalls, validateRoom } from '../model/geometry';
 import { deleteItem, duplicateItem, patchItem } from '../store/actions';
 import { Viewport } from './Viewport';
 import { Icon } from './common';
@@ -21,7 +21,6 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 ];
 const VIEWS: { v: ViewMode; label: string; icon: string }[] = [
   { v: 'orbit', label: '3D', icon: 'cube' }, { v: 'top', label: 'Dessus', icon: 'top' }, { v: 'human', label: 'Humain', icon: 'walk' },
-  { v: 'wall-N', label: 'A', icon: 'wall' }, { v: 'wall-E', label: 'B', icon: 'wall' }, { v: 'wall-S', label: 'C', icon: 'wall' }, { v: 'wall-W', label: 'D', icon: 'wall' },
 ];
 
 export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast: (m: string) => void; startTab?: Tab }) {
@@ -111,7 +110,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
             <Viewport room={room} snap={snap} />
             <div className="vhint">Glisser : orbiter · molette : zoom · clic droit : déplacer<br />Clic sur un objet : sélectionner, puis glisser pour le déplacer · <span className="kbd">R</span> pivoter · <span className="kbd">Suppr</span></div>
             {!!warns.length && <div className="vwarn" data-testid="warnings">{warns.slice(0, 4).map((w, i) => <div key={i} className={w.level === 'warn' ? 'warn' : ''}>{w.text}</div>)}{warns.length > 4 && <div className="warn">+ {warns.length - 4} autre(s) dans l'onglet Pièce</div>}</div>}
-            <div className="vbar">{VIEWS.map((v) => <ViewBtn key={v.v} {...v} />)}</div></>}
+            <div className="vbar">{[...VIEWS, ...roomWalls(room).map((w) => ({ v: `wall-${w.id}` as ViewMode, label: w.label.split(' ')[1], icon: 'wall' }))].map((v) => <ViewBtn key={v.v} {...v} />)}</div></>}
         </div>
         {sel && !compare && <div className="right"><Inspector key={sel} id={sel} /></div>}
       </div>

@@ -3,9 +3,10 @@ import { produce, type Draft } from 'immer';
 import type { Project, Room } from '../model/types';
 import { activeRoom } from '../model/defaults';
 import { saveProject } from './storage';
+import { migrateProject } from '../model/planOps';
 
 export interface HistoryEntry { label: string; project: Project; t: number }
-export type ViewMode = 'orbit' | 'top' | 'human' | 'wall-N' | 'wall-E' | 'wall-S' | 'wall-W';
+export type ViewMode = 'orbit' | 'top' | 'human' | 'walk' | `wall-${string}`;
 
 interface State {
   project: Project | null;
@@ -37,7 +38,7 @@ export const useStore = create<State>((set, get) => {
   };
   return {
     project: null, past: [], future: [], selection: null, saveState: 'saved', view: 'orbit',
-    open: (p) => { dragBase = null; lastCoalesce = null; set({ project: p, past: [], future: [], selection: null, saveState: 'saved', view: 'orbit' }); },
+    open: (p0) => { const p = migrateProject(p0); dragBase = null; lastCoalesce = null; set({ project: p, past: [], future: [], selection: null, saveState: 'saved', view: 'orbit' }); },
     close: () => { void get().flush(); set({ project: null, past: [], future: [], selection: null }); },
     update: (label, fn, opts = {}) => {
       const cur = get().project; if (!cur) return;

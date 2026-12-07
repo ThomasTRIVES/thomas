@@ -60,13 +60,13 @@ export const byKey = (k: string) => CATALOG.find((c) => c.key === k)!;
 let n = 0;
 export const uid = (p = 'id') => `${p}_${Date.now().toString(36)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
-export function newItemFromCatalog(c: CatalogEntry, room: { width: number; length: number; height: number }): Item {
+export function newItemFromCatalog(c: CatalogEntry, room: { width: number; length: number; height: number; outline: { id: string; x: number; z: number }[] }): Item {
   const it: Item = {
     id: uid('it'), type: c.type, name: c.label, w: c.w, d: c.d, h: c.h,
     x: room.width / 2, z: room.length / 2, y: c.y ?? 0, rotY: 0, color: c.color, color2: c.color2, moulding: c.moulding,
   };
   if (c.ceiling) it.y = room.height - c.h;
-  if (c.wall) { it.mount = { wall: 'N', u: room.width / 2, v: Math.min(c.y ? c.y + c.h / 2 : 145, room.height - 10) }; }
+  if (c.wall) { const a = room.outline[0], b = room.outline[1]; it.mount = { wall: a.id, u: Math.hypot(b.x - a.x, b.z - a.z) / 2, v: Math.min(c.y ? c.y + c.h / 2 : 145, room.height - 10) }; }
   if (c.light) it.light = { on: true, level: 1, color: '#ffd9a8' };
   if (c.type === 'jersey-frame') it.jersey = { kind: 'joueur', index: 0 };
   return it;

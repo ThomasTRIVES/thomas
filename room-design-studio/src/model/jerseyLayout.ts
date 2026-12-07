@@ -1,5 +1,5 @@
 import type { Collection, Item, Room, WallId } from './types';
-import { gridOptions, blockBottom, type GridParams } from './geometry';
+import { gridOptions, blockBottom, wallLength, type GridParams } from './geometry';
 import { uid } from './catalog';
 
 export type Arrangement = 'perso-bas' | 'perso-haut' | 'perso-gauche' | 'melange';
@@ -39,7 +39,7 @@ export function slotOrder(cols: number, rows: number, arr: Arrangement, nPerso: 
 export interface JerseyResult { items: Item[]; slots: number; placedPerso: number; placedJoueurs: number; futurs: number; unplaced: number }
 /** Construit les cadres d'un mur. `previous` : ceux déjà présents (leurs photos sont conservées). */
 export function buildJerseyWall(room: Room, p: JerseyParams, col: Collection, previous: Item[]): JerseyResult {
-  const wallLen = p.wall === 'N' || p.wall === 'S' ? room.width : room.length;
+  const wallLen = wallLength(room, p.wall);
   const gp = gridParamsFor(room, p, wallLen);
   const iw = p.landscape ? p.innerH : p.innerW, ih = p.landscape ? p.innerW : p.innerH;
   const ow = gp.outerW, oh = gp.outerH;

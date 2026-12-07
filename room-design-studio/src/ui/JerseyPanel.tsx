@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store/store';
 import { activeRoom } from '../model/defaults';
-import { WALLS, WALL_LABEL } from '../model/types';
-import { wallLength, gridOptions } from '../model/geometry';
+import { roomWalls, wallLabel, wallLength, gridOptions } from '../model/geometry';
 import { buildJerseyWall, defaultJerseyParams, gridParamsFor, type Arrangement } from '../model/jerseyLayout';
 import { Icon, Num, Seg } from './common';
 
 export function JerseyPanel() {
   const p = useStore((s) => s.project)!; const room = activeRoom(p); const up = useStore((s) => s.update); const sel = useStore((s) => s.select);
-  const [prm, setPrm] = useState(() => defaultJerseyParams('N'));
+  const [prm0, setPrm] = useState(() => defaultJerseyParams(room.outline[0].id));
+  const prm = room.outline.some((v) => v.id === prm0.wall) ? prm0 : { ...prm0, wall: room.outline[0].id };
   const col = p.collection; const total = col.perso + col.joueurs;
   const len = wallLength(room, prm.wall);
   const gp = gridParamsFor(room, prm, len);
@@ -17,7 +17,7 @@ export function JerseyPanel() {
   const set = (k: keyof typeof prm, v: any) => setPrm((x) => ({ ...x, [k]: v }));
   const maxOpt = opts[0];
   useEffect(() => { if (!cur && maxOpt) setPrm((x) => ({ ...x, cols: maxOpt.cols, rows: maxOpt.rows })); }, [cur, maxOpt]);
-  const perWall = WALLS.map((w) => { const l = wallLength(room, w); const o = gridOptions(gridParamsFor(room, prm, l)); return { w, l, max: o[0]?.count ?? 0, best: o[0] }; });
+  const perWall = roomWalls(room).map((W) => { const w = W.id, l = Math.round(W.len); const o = gridOptions(gridParamsFor(room, prm, l)); return { w, lab: W.label.split(' ')[1], l, max: o[0]?.count ?? 0, best: o[0] }; });
   const existing = room.items.filter((i) => i.jersey);
   const apply = () => {
     const prev = existing; const res = buildJerseyWall(room, prm, col, prev);
@@ -38,11 +38,11 @@ export function JerseyPanel() {
         <div className="muted small" style={{ marginTop: 6 }}>{total} maillots aujourd'hui · {total + col.futurs} avec les futurs. Chaque cadre : zone visible {prm.innerW}×{prm.innerH} cm.</div></div>
       <div className="sect"><h3>Capacité de chaque mur</h3>
         <table className="t"><thead><tr><th>Mur</th><th>Largeur</th><th>Max</th><th>Meilleure grille</th></tr></thead><tbody>
-          {perWall.map((r) => <tr key={r.w} style={r.w === prm.wall ? { background: 'var(--surface2)' } : {}}><td>{r.w === 'N' ? 'A' : r.w === 'E' ? 'B' : r.w === 'S' ? 'C' : 'D'}</td><td className="mono">{r.l}</td><td><b>{r.max}</b></td><td className="mono">{r.best ? `${r.best.cols}×${r.best.rows}` : '—'}</td></tr>)}</tbody></table>
+          {perWall.map((r) => <tr key={r.w} style={r.w === prm.wall ? { background: 'var(--surface2)' } : {}}><td>{r.lab}</td><td className="mono">{r.l}</td><td><b>{r.max}</b></td><td className="mono">{r.best ? `${r.best.cols}×${r.best.rows}` : '—'}</td></tr>)}</tbody></table>
         <div className="muted small" style={{ marginTop: 6 }}>Calcul avec cadre extérieur (baguette incluse), écart et marges ci-dessous, hors prises/ouvertures.</div></div>
       <div className="sect"><h3>Composition</h3>
         <div className="stack">
-          <label className="f">Mur d'exposition<select data-testid="jersey-wall" value={prm.wall} onChange={(e) => { const w = e.target.value as any; const o = gridOptions(gridParamsFor(room, { ...prm, wall: w }, wallLength(room, w)))[0]; setPrm((x) => ({ ...x, wall: w, cols: o?.cols ?? 1, rows: o?.rows ?? 1 })); }}>{WALLS.map((w) => <option key={w} value={w}>{WALL_LABEL[w]} — {wallLength(room, w)} cm</option>)}</select></label>
+          <label className="f">Mur d'exposition<select data-testid="jersey-wall" value={prm.wall} onChange={(e) => { const w = e.target.value; const o = gridOptions(gridParamsFor(room, { ...prm, wall: w }, wallLength(room, w)))[0]; setPrm((x) => ({ ...x, wall: w, cols: o?.cols ?? 1, rows: o?.rows ?? 1 })); }}>{roomWalls(room).map((w) => <option key={w.id} value={w.id}>{w.label} — {Math.round(w.len)} cm</option>)}</select></label>
           <div className="row"><span className="small muted">Orientation</span><Seg value={prm.landscape ? 'l' : 'p'} options={[{ v: 'p', label: 'Portrait' }, { v: 'l', label: 'Paysage' }]} onChange={(v) => set('landscape', v === 'l')} /></div>
           <div className="grid3"><Num label="Écart" value={prm.gap} min={0} max={60} step={0.5} testid="jersey-gap" onChange={(v) => set('gap', v)} />
             <Num label="Baguette" value={prm.moulding} min={0} max={8} step={0.5} testid="jersey-moulding" onChange={(v) => set('moulding', v)} />
@@ -59,7 +59,7 @@ export function JerseyPanel() {
             <span><b>{o.cols} × {o.rows}</b> · {o.count} cadres</span><span className="muted mono small">bloc {o.blockW.toFixed(0)}×{o.blockH.toFixed(0)} · marges {o.marginSide.toFixed(1)}</span></button>)}</div>
           <Seg value={prm.arrangement} onChange={(v: Arrangement) => set('arrangement', v)} options={[{ v: 'perso-bas', label: 'Perso en bas' }, { v: 'perso-haut', label: 'Perso en haut' }, { v: 'perso-gauche', label: 'À gauche' }, { v: 'melange', label: 'Mélangé' }]} />
           {preview && <div className="muted small">Aperçu : {preview.placedPerso} perso + {preview.placedJoueurs} joueurs + {preview.futurs} futur(s) · {preview.unplaced > 0 ? <b style={{ color: 'var(--err)' }}>{preview.unplaced} maillot(s) non placé(s)</b> : 'tous placés'}</div>}
-          <button className="btn primary" data-testid="jersey-apply" disabled={!cur} onClick={apply}><Icon n="frame" />Appliquer au {WALL_LABEL[prm.wall].split(' (')[0]}</button>
+          <button className="btn primary" data-testid="jersey-apply" disabled={!cur} onClick={apply}><Icon n="frame" />Appliquer au {wallLabel(room, prm.wall)}</button>
         </div> : <div className="note err">Aucun cadre de cette taille ne tient sur ce mur avec ces marges.</div>}</div>
       <div className="sect"><h3>Mes cadres ({existing.length})</h3>
         <div className="list">{existing.map((i) => <button key={i.id} className="li" style={{ textAlign: 'left' }} onClick={() => sel(i.id)}><Icon n="frame" /><span className="grow">{i.name}</span>{i.jersey?.photo && <span className="badge ok">photo</span>}</button>)}

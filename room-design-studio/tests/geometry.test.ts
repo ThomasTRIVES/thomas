@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gridOptions, rectsOverlap, wallFrame, placement, validateRoom } from '../src/model/geometry';
+import { rectOutline } from '../src/model/planOps';
 import { buildJerseyWall, defaultJerseyParams } from '../src/model/jerseyLayout';
 import { newRoom } from '../src/model/defaults';
 
@@ -18,7 +19,7 @@ describe('capacité du mur de la chambre (243 × 200, cadre 50×70)', () => {
   });
 });
 describe('repères de murs', () => {
-  const r = { width: 300, length: 400 };
+  const r = { outline: rectOutline(300, 400) };
   it('la normale pointe vers l\'intérieur', () => {
     for (const w of ['N', 'E', 'S', 'W'] as const) { const f = wallFrame(r, w); const mid = [150 - f.o[0], 200 - f.o[1]]; expect(mid[0] * f.n[0] + mid[1] * f.n[1]).toBeGreaterThan(0); }
   });

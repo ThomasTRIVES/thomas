@@ -4,6 +4,7 @@ import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import type { Project } from '../model/types';
 import { getBlob, putBlob } from '../store/storage';
+import { migrateProject } from '../model/planOps';
 
 export function download(name: string, data: Blob | string, mime = 'application/octet-stream') {
   const blob = typeof data === 'string' ? new Blob([data], { type: mime }) : data;
@@ -36,13 +37,13 @@ const blobToDataUrl = (b: Blob) => new Promise<string>((res) => { const r = new 
 export async function exportProjectJSON(p: Project, withPhotos: boolean): Promise<string> {
   const photos: Record<string, string> = {};
   if (withPhotos) for (const ph of p.photos) { const b = await getBlob(ph.id); if (b) photos[ph.id] = await blobToDataUrl(b); }
-  return JSON.stringify({ format: 'room-design-studio.project', formatVersion: 1, exportedAt: new Date().toISOString(), project: { ...p, thumb: undefined }, photos }, null, 2);
+  return JSON.stringify({ format: 'room-design-studio.project', formatVersion: 2, exportedAt: new Date().toISOString(), project: { ...p, thumb: undefined }, photos }, null, 2);
 }
 export async function parseProjectJSON(text: string): Promise<Project> {
   const j = JSON.parse(text);
   if (j.format !== 'room-design-studio.project' || !j.project?.rooms) throw new Error('Fichier non reconnu (format room-design-studio.project attendu).');
   const p = j.project as Project;
-  if (j.formatVersion !== 1) throw new Error(`Version de format non prise en charge : ${j.formatVersion}`);
+  if (j.formatVersion !== 1 && j.formatVersion !== 2) throw new Error(`Version de format non prise en charge : ${j.formatVersion}`);
   for (const [id, url] of Object.entries(j.photos ?? {})) await putBlob(id, await (await fetch(url as string)).blob());
-  return p;
+  return migrateProject(p);
 }
