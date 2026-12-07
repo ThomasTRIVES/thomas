@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="606.0" height="520.0" font-family="sans-serif" font-size="11">
+<rect width="100%" height="100%" fill="#fafafa"/>
+<text x="60" y="22" font-size="14" font-weight="bold">Option 2 : grille 3×2 (6 cadres)</text>
+<rect x="60.0" y="60.0" width="486.0" height="400.0" fill="#fff" stroke="#222" stroke-width="2"/>
+<rect x="141.0" y="114.0" width="100.0" height="140.0" fill="#c9d7f2" stroke="#333"/>
+<text x="191.0" y="184.0" text-anchor="middle">1 · P</text>
+<rect x="253.0" y="114.0" width="100.0" height="140.0" fill="#c9d7f2" stroke="#333"/>
+<text x="303.0" y="184.0" text-anchor="middle">2 · P</text>
+<rect x="365.0" y="114.0" width="100.0" height="140.0" fill="#c9d7f2" stroke="#333"/>
+<text x="415.0" y="184.0" text-anchor="middle">3 · P</text>
+<rect x="141.0" y="266.0" width="100.0" height="140.0" fill="#c9d7f2" stroke="#333"/>
+<text x="191.0" y="336.0" text-anchor="middle">4 · P</text>
+<rect x="253.0" y="266.0" width="100.0" height="140.0" fill="#d9ead3" stroke="#333"/>
+<text x="303.0" y="336.0" text-anchor="middle">5 · J</text>
+<rect x="365.0" y="266.0" width="100.0" height="140.0" fill="#d9ead3" stroke="#333"/>
+<text x="415.0" y="336.0" text-anchor="middle">6 · J</text>
+<text x="303.0" y="490.0" text-anchor="middle">Mur : 243.0 × 200.0 cm · écart 6.0 cm · marges G/D 40.5 · haut/bas 27.0</text>
+</svg>

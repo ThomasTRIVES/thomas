@@ -21,18 +21,19 @@ Pas encore défini : se construit à partir des captures Pinterest. Voir `01_STY
 ## 4. Dimensions des pièces
 | Pièce | Longueur | Largeur | Hauteur plafond | Statut |
 |-------|----------|---------|-----------------|--------|
-| Chambre | ❓ | ❓ | ❓ | à mesurer |
-| Mur principal chambre | ❓ largeur | ❓ hauteur | — | à mesurer |
+| Chambre | ❓ | ❓ | ⚠️ 200 cm (à confirmer) | surface ✅ 16 m² |
+| Mur principal chambre (maillots) | ✅ 243 cm | ✅ 200 cm | — | vide, aucune prise/ouverture |
 
 Éléments contraignants à relever (portes, fenêtres, radiateurs, prises, interrupteurs, plinthes) : voir le questionnaire.
 
 ## 5. Préférences et contraintes
 - Budget : ❓
-- Locataire ou propriétaire (perçage autorisé ?) : ❓
+- ✅ Propriétaire, perçage autorisé
+- ✅ Cadres en portrait, 50×70 = intérieur visible du maillot (cadre extérieur plus grand)
 - À renseigner au fil de l'eau.
 
 ## 6. Décisions prises
-_Aucune pour l'instant._
+- Cadres en portrait.
 
 ## 7. Idées à approfondir
 - 💡 Distinguer visuellement maillots perso / joueurs (couleur de passe-partout, ligne d'accroche, bloc séparé).
@@ -41,3 +42,4 @@ _Aucune pour l'instant._
 
 ## 8. Journal des échanges
 - 2026-12-07 : création de l'arborescence, du calculateur de mur et du questionnaire chambre.
+- 2026-12-07 (2) : mur principal 243×200 cm reçu ; calcul : max 8 cadres sur ce mur. Plans SVG dans `06_PLANS_2D/chambre/`.
