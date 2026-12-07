@@ -33,10 +33,15 @@ Pas encore défini : se construit à partir des captures Pinterest. Voir `01_STY
 - À renseigner au fil de l'eau.
 
 ## 5b. Existant dans la chambre (observé, cotes ⚠️ estimées)
+- ✅ Lit **IKEA 200 × 200 cm** · armoire **IKEA** (PAX, cotes ❓) · meuble à chaussures **sur mesure (fait par son grand-père)**, cotes ❓ · fauteuil = à enlever
+- Mesures de la pièce en cours de relevé par Thomas.
 - Armoire blanche type PAX ~100–120 × ~230 cm · meuble bois massif ~130–140 × ~140 cm · miroir cadre noir · 8 casquettes murales · sol vinyle clair · murs blancs + un mur gris · cadres maillots noirs fins
 
 ## 6. Décisions prises
 - Cadres en portrait.
+- **Mur A = mur à côté du miroir (243 × 200 cm)** : 4 maillots de joueurs déjà encadrés (5, 23, 17, 48). Il reste de la place pour une 2e rangée (max 4×2 = 8 si baguette ≤ 1 cm).
+- **Mur B = mur à côté du lit** : 2 maillots déjà encadrés (28 TRIVES, 4) ; destiné aux **4 maillots personnels**. Cotes ❓.
+- On **garde tout** (PAX, meuble bois sur mesure, miroir, banquette, commode…) **sauf le fauteuil qui traîne**.
 
 ## 7. Idées à approfondir
 - 💡 Distinguer visuellement maillots perso / joueurs (couleur de passe-partout, ligne d'accroche, bloc séparé).
@@ -49,3 +54,4 @@ Pas encore défini : se construit à partir des captures Pinterest. Voir `01_STY
 - 2026-12-07 (3) : photo + vidéo reçues (`03_APPARTEMENT_ACTUEL/CHAMBRE/ANALYSE_PHOTOS_01.md`). 3 maillots déjà encadrés (noir, ~50×70) ; armoire blanche PAX, meuble bois sur mesure, miroir, 8 casquettes, sol clair.
 - 2026-12-07 (4) : lancement de l'application web ROOM DESIGN STUDIO (`/room-design-studio`).
 - 2026-12-07 (5) : room tour reçu (basse résolution). Correction : **plus de 3 maillots encadrés** (≥6–8) + maillots sur cintre ; lit bas contre mur gris avec étagère ; banquette bleu-jaune ; commode sous la fenêtre. Voir `ANALYSE_ROOM_TOUR_01.md`. Question ouverte : quel mur fait 243×200 et combien de cadres déjà posés.
+- 2026-12-07 (6) : décisions murs maillots + meubles conservés (voir sections 5b et 6).
