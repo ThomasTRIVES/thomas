@@ -193,3 +193,6 @@ table.t{border-collapse:collapse;width:100%;font-size:12px} table.t th,table.t t
 .joy i{width:52px;height:52px;border-radius:50%;background:rgba(251,250,247,.92);box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none}
 @media (max-width:860px){ .walkhint{display:none} .vlight{bottom:auto;top:6px;left:6px;right:auto} .joy{bottom:60px} }
 .center-split .vlight{bottom:auto;top:12px}
+
+.roomsel{max-width:230px;font-weight:600}
+@media (max-width:860px){ .roomsel{max-width:140px} }

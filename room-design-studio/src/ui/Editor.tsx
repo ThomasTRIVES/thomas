@@ -6,6 +6,7 @@ import { deleteItem, duplicateItem, patchItem } from '../store/actions';
 import { Viewport } from './Viewport';
 import { Icon } from './common';
 import { PlanEditor } from './PlanEditor';
+import { RoomSwitcher } from './RoomSwitcher';
 import { WalkOverlay, LightingSwitch } from './WalkOverlay';
 import { Inspector } from './Inspector';
 import { RoomPanel } from './RoomPanel';
@@ -79,7 +80,7 @@ export function Editor({ onExit, toast, startTab }: { onExit: () => void; toast:
       <div className="top">
         <button className="btn ghost icon" onClick={exit} title="Retour au tableau de bord" data-testid="back"><Icon n="back" /></button>
         <input className="title" value={p.name} data-testid="project-name" onChange={(e) => up('Renommer le projet', (d) => { d.name = e.target.value; }, { coalesce: 'name', history: false })} />
-        <span className="muted small">{room.name}</span>
+        <RoomSwitcher />
         <div className="cmode" data-testid="center-mode">{([['plan', 'Plan 2D', 'top'], ['split', 'Plan + 3D', 'cols'], ['3d', '3D', 'cube']] as const).map(([c, l, ic]) => <button key={c} className={'btn sm' + (center === c ? ' on' : '')} data-testid={'center-' + c} onClick={() => setCenter(c)} title={l}><Icon n={ic} /><span className="lbl">{l}</span></button>)}</div>
         <div className="sp" />
         <span className="status" data-testid="save-state"><i className={'dot' + (saveState === 'saved' ? '' : ' dirty')} />{saveState === 'saved' ? 'Enregistré' : 'Enregistrement…'}</span>

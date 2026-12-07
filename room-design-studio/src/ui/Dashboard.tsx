@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Project, SpaceKind } from '../model/types';
 import { newProject, newRoom } from '../model/defaults';
+import { attachProjectToHouse, levelName, totalArea } from '../model/house';
 import { uid } from '../model/catalog';
 import { deleteProject, deleteInspo, getInspoImg, listInspos, listProjects, saveInspo, saveProject, type Inspo } from '../store/storage';
 import { Icon, Modal, Num, fmtDate, Seg } from './common';
@@ -8,8 +9,28 @@ import { parseProjectJSON } from '../three/exporters';
 
 type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'inspo' | 'saved';
 
-function Card({ p, onOpen, onChanged }: { p: Project; onOpen: () => void; onChanged: () => void }) {
-  const [ren, setRen] = useState(false); const [name, setName] = useState(p.name);
+function AttachModal({ src, houses, onClose, onDone }: { src: Project; houses: Project[]; onClose: () => void; onDone: () => void }) {
+  const [target, setTarget] = useState<string>(houses[0]?.id ?? 'new'); const [newName, setNewName] = useState('Ma future maison'); const [level, setLevel] = useState(0); const [remove, setRemove] = useState(false);
+  const go = async () => {
+    let house = houses.find((h) => h.id === target);
+    if (!house) { const r0 = src.rooms[0]; house = newProject(newName.trim() || 'Maison', 'maison', r0); house.rooms = []; }
+    house = JSON.parse(JSON.stringify(house)) as Project; attachProjectToHouse(house, src, level);
+    if (!house.rooms.some((r) => r.id === house!.activeRoomId)) house.activeRoomId = house.rooms[0].id;
+    await saveProject(house); if (remove) await deleteProject(src); onDone();
+  };
+  return <Modal onClose={onClose}><h2>Rattacher à une maison</h2>
+    <p className="muted" style={{ marginTop: 0 }}>{src.rooms.length > 1 ? `Les ${src.rooms.length} pièces` : `La pièce « ${src.rooms[0].name} »`} de « {src.name} » seront <b>copiées</b> dans la maison, avec leurs cotes, ouvertures et meubles. Tu pourras ensuite les placer les unes contre les autres dans le Plan 2D (outil « Placer »).</p>
+    <div className="stack">
+      <label className="f">Maison<select data-testid="attach-target" value={target} onChange={(e) => setTarget(e.target.value)}>{houses.map((h) => <option key={h.id} value={h.id}>{h.name} ({h.rooms.length} pièce{h.rooms.length > 1 ? 's' : ''})</option>)}<option value="new">＋ Nouvelle maison…</option></select></label>
+      {target === 'new' && <label className="f">Nom de la maison<input type="text" data-testid="attach-new-name" value={newName} onChange={(e) => setNewName(e.target.value)} /></label>}
+      <label className="f">Niveau<select value={level} onChange={(e) => setLevel(+e.target.value)}>{[-1, 0, 1, 2, 3].map((n) => <option key={n} value={n}>{levelName(n)}</option>)}</select></label>
+      <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={remove} onChange={(e) => setRemove(e.target.checked)} />Supprimer ensuite le projet d'origine (sinon il est conservé tel quel)</label>
+      <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={onClose}>Annuler</button><button className="btn primary" data-testid="attach-go" onClick={() => void go()}>Rattacher</button></div>
+    </div></Modal>;
+}
+
+function Card({ p, onOpen, onChanged, all }: { p: Project; onOpen: () => void; onChanged: () => void; all: Project[] }) {
+  const [ren, setRen] = useState(false); const [name, setName] = useState(p.name); const [att, setAtt] = useState(false);
   const room = p.rooms[0];
   return (
     <div className="card pcard" data-testid="project-card" onClick={() => !ren && onOpen()}>
@@ -17,13 +38,15 @@ function Card({ p, onOpen, onChanged }: { p: Project; onOpen: () => void; onChan
       <div className="acts" onClick={(e) => e.stopPropagation()}>
         <button className="btn icon sm" title="Renommer" data-testid="rename" onClick={() => setRen(true)}><Icon n="file" /></button>
         <button className="btn icon sm" title="Dupliquer" data-testid="duplicate" onClick={async () => { const c: Project = JSON.parse(JSON.stringify(p)); c.id = uid('prj'); c.name = p.name + ' (copie)'; c.createdAt = c.updatedAt = Date.now(); await saveProject(c); onChanged(); }}><Icon n="copy" /></button>
+        <button className="btn icon sm" title="Rattacher à une maison" data-testid="attach" onClick={() => setAtt(true)}><Icon n="house" /></button>
         <button className="btn icon sm danger" title="Supprimer" data-testid="delete" onClick={async () => { if (confirm(`Supprimer « ${p.name} » définitivement ?`)) { await deleteProject(p); onChanged(); } }}><Icon n="trash" /></button>
       </div>
       <div className="meta">
         {ren ? <input autoFocus type="text" value={name} data-testid="rename-input" onChange={(e) => setName(e.target.value)} onClick={(e) => e.stopPropagation()}
           onBlur={async () => { setRen(false); if (name.trim() && name !== p.name) { await saveProject({ ...p, name: name.trim(), updatedAt: Date.now() }); onChanged(); } }} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /> : <b>{p.name}</b>}
-        <span className="muted small">{room.name} · {(room.width / 100).toFixed(2)} × {(room.length / 100).toFixed(2)} m · {room.items.length} objets · {fmtDate(p.updatedAt)}{p.versions.length ? ` · ${p.versions.length} version(s)` : ''}</span>
+        <span className="muted small">{p.rooms.length > 1 ? `${p.rooms.length} pièces · ${(totalArea(p) / 10000).toFixed(1)} m²` : `${room.name} · ${(room.width / 100).toFixed(2)} × ${(room.length / 100).toFixed(2)} m`} · {p.rooms.reduce((a, r) => a + r.items.length, 0)} objets · {fmtDate(p.updatedAt)}{p.versions.length ? ` · ${p.versions.length} version(s)` : ''}</span>
       </div>
+      {att && <div onClick={(e) => e.stopPropagation()}><AttachModal src={p} houses={all.filter((h) => h.id !== p.id && h.space === 'maison')} onClose={() => setAtt(false)} onDone={() => { setAtt(false); onChanged(); }} /></div>}
     </div>
   );
 }
@@ -81,7 +104,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
   };
   const apts = list.filter((p) => p.space === 'appartement'), house = list.filter((p) => p.space === 'maison');
   const grid = (arr: Project[], showNew = true) => <div className="cards">{showNew && <button className="newcard" data-testid="new-project" onClick={() => setNp(true)}><div><Icon n="plus" /><div style={{ fontWeight: 600, marginTop: 6 }}>Nouveau projet</div><div className="muted small">Pièce, appartement ou maison</div></div></button>}
-    {arr.map((p) => <Card key={p.id} p={p} onOpen={() => onOpen(p)} onChanged={load} />)}</div>;
+    {arr.map((p) => <Card key={p.id} p={p} all={list} onOpen={() => onOpen(p)} onChanged={load} />)}</div>;
   const NavBtn = ({ id, icon, label, n }: { id: Nav; icon: string; label: string; n?: number }) => <button className={'nav' + (nav === id ? ' on' : '')} data-testid={'nav-' + id} onClick={() => setNav(id)}><Icon n={icon} />{label}{n !== undefined && <span className="n">{n}</span>}</button>;
   return (
     <div className="dash">
@@ -102,8 +125,8 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
         </>}
         {nav === 'rooms' && <><div className="hero"><div><h1>Mes pièces</h1></div></div>{grid(list)}</>}
         {nav === 'apts' && <><div className="hero"><div><h1>Mes appartements</h1><p>Pièces de ton logement actuel.</p></div></div>{grid(apts)}</>}
-        {nav === 'house' && <><div className="hero"><div><h1>Ma future maison</h1><p>Projets de la maison. Le format de projet gère déjà plusieurs pièces et niveaux ; l'éditeur multi-étages arrive après la chambre.</p></div></div>{grid(house)}
-          <h2 className="sec">Feuille de route maison</h2><div className="card roadmap"><div><b>Maintenant</b><div className="muted small">Collecter les inspirations, tester les pièces une par une.</div></div><div><b>Ensuite</b><div className="muted small">Assemblage de pièces, plans 2D, plusieurs étages.</div></div><div><b>Plus tard</b><div className="muted small">Cuisine, salles de bain, garage, terrasse, extérieurs.</div></div></div></>}
+        {nav === 'house' && <><div className="hero"><div><h1>Ma future maison</h1><p>Une maison = un projet avec plusieurs pièces, rangées par niveau. Crée une maison puis ajoute ses pièces (menu des pièces dans l'éditeur), ou rattache une pièce existante avec le bouton <Icon n="house" /> de sa carte.</p></div></div>{grid(house)}
+          <h2 className="sec">Feuille de route maison</h2><div className="card roadmap"><div><b>Disponible</b><div className="muted small">Plusieurs pièces par maison, niveaux, rattachement de pièces existantes, placement aimanté des pièces dans le plan 2D.</div></div><div><b>Ensuite</b><div className="muted small">3D de la maison entière, escaliers, terrain, garage, terrasse.</div></div><div><b>Plus tard</b><div className="muted small">Cuisine, salles de bain, garage, terrasse, extérieurs.</div></div></div></>}
         {nav === 'inspo' && <><div className="hero"><div><h1>Mes inspirations Pinterest</h1><p>Dépose tes captures par catégorie : elles nourriront ton identité visuelle.</p></div></div><InspoBoard /></>}
         {nav === 'saved' && <><div className="hero"><div><h1>Projets 3D sauvegardés</h1><p>Tous les projets enregistrés, reprenables à tout moment.</p></div></div>{grid(list, false)}{!list.length && <p className="muted">Rien d'enregistré pour l'instant.</p>}</>}
       </main>

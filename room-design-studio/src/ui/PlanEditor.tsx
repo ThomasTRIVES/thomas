@@ -7,10 +7,11 @@ import { area, bbox, corners, distToSegment, interiorAngle, isSimplePolygon, ite
 import { deleteVertex, moveVertex, normalize, offsetWall, replaceOutline, setWallAngle, setWallLength, splitWall, takeShift } from '../model/planOps';
 import { OPENING_DEFAULT, OPENING_LABEL } from '../model/openings';
 import { uid } from '../model/catalog';
+import { roomPos } from '../model/house';
 import { getBlob, putBlob } from '../store/storage';
 import { Icon, Num } from './common';
 
-type Tool = 'select' | 'draw' | 'rect' | 'calibrate' | 'underlay' | OpeningKind;
+type Tool = 'select' | 'draw' | 'rect' | 'calibrate' | 'underlay' | 'place' | OpeningKind;
 type Sel = { k: 'wall' | 'vertex' | 'opening'; id: string } | null;
 type P = { x: number; z: number };
 interface VB { x: number; z: number; w: number }
@@ -21,7 +22,9 @@ type Drag =
   | { k: 'opening'; id: string; off: number; moved: boolean; sx: number; sy: number }
   | { k: 'item'; id: string; off: P; moved: boolean; sx: number; sy: number }
   | { k: 'rect'; a: P; b: P }
-  | { k: 'underlay'; start: P; ux: number; uz: number };
+  | { k: 'underlay'; start: P; ux: number; uz: number }
+  | { k: 'place'; sx: number; sy: number; pos0: P; vb0: VB }
+  | { k: 'room'; id: string; sx: number; sy: number; moved: boolean };
 
 const TOOLS: { t: Tool; label: string; icon: string; tip: string }[] = [
   { t: 'select', label: 'Sélection', icon: 'arrow', tip: 'Sélectionner / déplacer murs, angles, ouvertures et meubles' },
@@ -53,6 +56,8 @@ export function PlanEditor({ snap }: { snap: number }) {
   const [ulUrl, setUlUrl] = useState<string | null>(null);
   const drag = useRef<Drag | null>(null), pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ d: number; vb: VB; c: P } | null>(null);
   const walls = useMemo(() => roomWalls(room), [room.outline]); // eslint-disable-line
+  const here = roomPos(room), others = p.rooms.filter((r) => r.id !== room.id && (r.level ?? 0) === (room.level ?? 0))
+    .map((r) => { const o = roomPos(r), dx = o.x - here.x, dz = o.z - here.z; return { r, dx, dz, pts: r.outline.map((v) => ({ x: v.x + dx, z: v.z + dz })) }; });
   const k = vb.w / Math.max(1, size.W);              // cm par pixel écran
   const vh = vb.w * size.H / Math.max(1, size.W);
   const t = room.wallThickness || 10;
@@ -63,9 +68,9 @@ export function PlanEditor({ snap }: { snap: number }) {
     const el = wrap.current!; const ro = new ResizeObserver(() => setSize({ W: el.clientWidth || 1, H: el.clientHeight || 1 })); ro.observe(el);
     setSize({ W: el.clientWidth || 1, H: el.clientHeight || 1 }); return () => ro.disconnect();
   }, []);
-  const fit = (r: Room = room, S = size) => {
-    // zone utile = conteneur moins la barre d'outils (haut) et la barre d'état (bas)
-    const b = bbox(r.outline), m = t + 55, bw = b.maxX - b.minX + 2 * m, bh = b.maxZ - b.minZ + 2 * m, top = 52, bot = 48, Hu = Math.max(80, S.H - top - bot);
+  const fit = (r: Room = room, S = size, all = false) => {
+    // zone utile = conteneur moins la barre d'outils (haut) et la barre d'état (bas) ; all = toutes les pièces du niveau
+    const b = bbox(all ? [...r.outline, ...others.flatMap((o) => o.pts)] : r.outline), m = t + 55, bw = b.maxX - b.minX + 2 * m, bh = b.maxZ - b.minZ + 2 * m, top = 52, bot = 48, Hu = Math.max(80, S.H - top - bot);
     const w = Math.max(bw, bh * S.W / Hu) * 1.04, k2 = w / S.W;
     setVb({ x: (b.minX + b.maxX) / 2 - w / 2, z: (b.minZ + b.maxZ) / 2 - (Hu / 2 + top) * k2, w });
   };
@@ -207,6 +212,7 @@ export function PlanEditor({ snap }: { snap: number }) {
     if (tool === 'rect') { const a = snapPt(q); drag.current = { k: 'rect', a, b: a }; return; }
     if (tool === 'calibrate') { if (!room.underlay) { setMsg('Importe d’abord un fond de plan.'); return; } setCal((c) => (c.length >= 2 ? [q] : [...c, q])); return; }
     if (tool === 'underlay') { if (room.underlay) { useStore.getState().beginDrag(); drag.current = { k: 'underlay', start: q, ux: room.underlay.x, uz: room.underlay.z }; } return; }
+    if (tool === 'place') { useStore.getState().beginDrag(); drag.current = { k: 'place', sx: e.clientX, sy: e.clientY, pos0: { ...here }, vb0: vb }; return; }
     if (tool !== 'select') { addOpening(tool, q); return; }
     const h = hitOf(e), base = { moved: false, sx: e.clientX, sy: e.clientY };
     if (h?.[0] === 'vertex') { setSel({ k: 'vertex', id: h[1] }); select(null); drag.current = { k: 'vertex', id: h[1], ...base }; return; }
@@ -216,6 +222,7 @@ export function PlanEditor({ snap }: { snap: number }) {
       setSel({ k: 'opening', id: o.id }); select(null); drag.current = { k: 'opening', id: o.id, off: u - o.u, ...base }; return;
     }
     if (h?.[0] === 'wall') { setSel({ k: 'wall', id: h[1] }); select(null); drag.current = { k: 'wall', id: h[1], start: q, base: room.outline.map((v) => ({ ...v })), ...base }; return; }
+    if (h?.[0] === 'room') { drag.current = { k: 'room', id: h[1], sx: e.clientX, sy: e.clientY, moved: false }; return; }
     if (h?.[0] === 'item') {
       const it = room.items.find((i) => i.id === h[1])!; select(it.id); setSel(null);
       if (!it.locked) drag.current = { k: 'item', id: it.id, off: it.mount ? { x: 0, z: 0 } : { x: q.x - it.x, z: q.z - it.z }, ...base };
@@ -232,6 +239,19 @@ export function PlanEditor({ snap }: { snap: number }) {
     }
     const q = toCm(e); setCur(q);
     const d = drag.current; if (!d) return;
+    if (d.k === 'place') {
+      const T = t, b = bbox(room.outline), bw = b.maxX - b.minX, bl = b.maxZ - b.minZ, tol = 14 * k;
+      let x = g(d.pos0.x + (e.clientX - d.sx) * k), z = g(d.pos0.z + (e.clientY - d.sy) * k);
+      // aimantation : accoler (mur commun d'épaisseur T) ou aligner sur les pièces voisines
+      let bx = tol, bz = tol;
+      for (const o of p.rooms) { if (o.id === room.id || (o.level ?? 0) !== (room.level ?? 0)) continue; const ob = bbox(o.outline), op = roomPos(o);
+        const gx0 = op.x + ob.minX, gx1 = op.x + ob.maxX, gz0 = op.z + ob.minZ, gz1 = op.z + ob.maxZ;
+        for (const c of [gx1 + T, gx0 - T - bw, gx0, gx1 - bw]) if (Math.abs(c - (x + b.minX)) < bx) { bx = Math.abs(c - (x + b.minX)); x = c - b.minX; }
+        for (const c of [gz1 + T, gz0 - T - bl, gz0, gz1 - bl]) if (Math.abs(c - (z + b.minZ)) < bz) { bz = Math.abs(c - (z + b.minZ)); z = c - b.minZ; } }
+      update('Placer la pièce', (pp) => { const r = pp.rooms.find((y) => y.id === pp.activeRoomId)!; r.pos = { x, z }; }, { history: false });
+      setVb({ ...d.vb0, x: d.vb0.x - (x - d.pos0.x), z: d.vb0.z - (z - d.pos0.z) }); return;
+    }
+    if (d.k === 'room') { if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 4) drag.current = { k: 'pan', sx: d.sx, sy: d.sy, vb, moved: true }; return; }
     if ('sx' in d && !d.moved) { if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return; d.moved = true; if (d.k !== 'pan') useStore.getState().beginDrag(); }
     const upd = (label: string, fn: (r: Room) => void) => update(label, (pp) => { const r = pp.rooms.find((x) => x.id === pp.activeRoomId)!; fn(r as Room); }, { history: false });
     if (d.k === 'pan') { setVb({ ...d.vb, x: d.vb.x - (e.clientX - d.sx) * k, z: d.vb.z - (e.clientY - d.sy) * k }); return; }
@@ -262,6 +282,8 @@ export function PlanEditor({ snap }: { snap: number }) {
     pointers.current.delete(e.pointerId); if (pinch.current) { if (pointers.current.size < 2) pinch.current = null; return; }
     const d = drag.current; drag.current = null; if (!d) return;
     if (d.k === 'pan') { if (!d.moved) { setSel(null); select(null); } return; }
+    if (d.k === 'place') { useStore.getState().endDrag('Placer la pièce'); return; }
+    if (d.k === 'room') { const o = others.find((x) => x.r.id === d.id); select(null); setSel(null); if (o) { update('Changer de pièce', (pp) => { pp.activeRoomId = d.id; }, { history: false }); setVb((v) => ({ ...v, x: v.x - o.dx, z: v.z - o.dz })); } return; }
     if (d.k === 'rect') {
       const x0 = Math.min(d.a.x, d.b.x), x1 = Math.max(d.a.x, d.b.x), z0 = Math.min(d.a.z, d.b.z), z1 = Math.max(d.a.z, d.b.z);
       if (x1 - x0 < 50 || z1 - z0 < 50) { setMsg('Rectangle trop petit (minimum 50 × 50 cm).'); return; }
@@ -314,7 +336,7 @@ export function PlanEditor({ snap }: { snap: number }) {
     <div className="plan" ref={wrap} data-testid="plan-editor">
       <svg ref={svg} data-testid="plan-svg" viewBox={`${vb.x} ${vb.z} ${vb.w} ${vh}`} preserveAspectRatio="xMinYMin meet"
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}
-        style={{ cursor: tool === 'select' ? (drag.current?.k === 'pan' ? 'grabbing' : 'default') : tool === 'underlay' ? 'move' : 'crosshair' }}>
+        style={{ cursor: tool === 'select' ? (drag.current?.k === 'pan' ? 'grabbing' : 'default') : tool === 'underlay' || tool === 'place' ? 'move' : 'crosshair' }}>
         <defs>
           <pattern id="pg" width={gridStep} height={gridStep} patternUnits="userSpaceOnUse"><path d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`} fill="none" stroke="#d9d3c6" strokeWidth={0.6 * k} /></pattern>
           <pattern id="pG" width={100} height={100} patternUnits="userSpaceOnUse"><rect width={100} height={100} fill="url(#pg)" /><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#c4bba9" strokeWidth={1 * k} /></pattern>
@@ -322,6 +344,9 @@ export function PlanEditor({ snap }: { snap: number }) {
         </defs>
         <rect x={vb.x} y={vb.z} width={vb.w} height={vh} fill="url(#pG)" />
         {ul && ulUrl && <image href={ulUrl} x={ul.x} y={ul.z} width={ul.widthPx * ul.cmPerPx} height={ul.heightPx * ul.cmPerPx} opacity={ul.opacity} preserveAspectRatio="none" data-testid="plan-underlay" style={{ pointerEvents: 'none' }} />}
+        {others.map((o) => { const b = bbox(o.pts); return <g key={o.r.id} data-hit={'room:' + o.r.id} data-testid={'plan-ghost-' + o.r.id} style={{ cursor: 'pointer' }}>
+          <polygon points={pl(o.pts)} fill="#e8e2d6" stroke="#9e968a" strokeWidth={t} strokeLinejoin="miter" paintOrder="stroke" opacity={0.85} />
+          <text x={(b.minX + b.maxX) / 2} y={(b.minZ + b.maxZ) / 2} fontSize={fs * 1.1} textAnchor="middle" dominantBaseline="middle" fill="#6f685c" style={{ pointerEvents: 'none' }}>{o.r.name}</text></g>; })}
         <polygon points={pl(room.outline)} fill="#f7f3ec" fillOpacity={ul ? 0.35 : 0.92} />
         {/* meubles au sol */}
         {room.items.filter((it) => !it.hidden).map((it) => {
@@ -397,6 +422,7 @@ export function PlanEditor({ snap }: { snap: number }) {
       {/* barre d'outils */}
       <div className="ptools">
         {TOOLS.map((x) => <button key={x.t} className={'btn sm' + (tool === x.t ? ' on' : '')} title={x.tip} data-testid={'plan-tool-' + x.t} onClick={() => { setTool(x.t); setPts([]); setTyped(''); setCal([]); setMsg(null); }}><Icon n={x.icon} />{x.label}</button>)}
+        {others.length > 0 && <button className={'btn sm' + (tool === 'place' ? ' on' : '')} data-testid="plan-tool-place" title="Déplacer cette pièce par rapport aux autres pièces du niveau (aimantée pour les accoler)" onClick={() => { setTool('place'); setMsg(null); fit(room, size, true); }}><Icon n="house" />Placer</button>}
         <span className="sep" />
         <label className="btn sm" title="Importer un croquis, une photo de plan ou un PDF comme fond, puis l'étalonner"><Icon n="upload" />Fond de plan<input hidden type="file" accept="image/*,application/pdf,.pdf" data-testid="plan-underlay-input" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importUnderlay(f); }} /></label>
         {ul && <>
@@ -410,6 +436,7 @@ export function PlanEditor({ snap }: { snap: number }) {
       {/* aide contextuelle */}
       <div className="pinfo">
         {tool === 'draw' && <div data-testid="plan-draw-hint"><b>Dessin du contour</b> — clique chaque angle (aimant {ANG}° et pas de {step || 'libre'} cm, <span className="kbd">Alt</span> = libre). Tape une longueur puis <span className="kbd">Entrée</span> pour une cote exacte. Ferme en cliquant le 1er point ou <span className="kbd">Entrée</span>. <span className="kbd">⌫</span> annule le dernier point.{typed && <div className="mono" style={{ color: '#d70015', fontWeight: 700, marginTop: 4 }} data-testid="plan-typed">Longueur : {typed} cm</div>}{pts.length >= 3 && <div style={{ marginTop: 6 }}><button className="btn sm primary" data-testid="plan-close" onClick={() => finishDraw(pts)}>Fermer le contour ({pts.length} murs)</button></div>}</div>}
+        {tool === 'place' && <div><b>Placer la pièce</b> — glisse pour la positionner. Elle s'aimante aux autres pièces du niveau (mur commun de {t} cm) ou s'aligne sur leurs bords. Clique une pièce grisée pour l'éditer.</div>}
         {tool === 'rect' && <div>Glisse d'un angle à l'angle opposé. Tu ajusteras ensuite chaque cote exacte.</div>}
         {tool === 'calibrate' && <div><b>Étalonnage</b> — {cal.length < 2 ? `clique le point ${cal.length + 1} sur 2 (les extrémités d'une cote connue)` : <span className="row" style={{ gap: 6, marginTop: 4 }}>Distance réelle <input autoFocus data-testid="plan-cal-len" style={{ width: 80 }} value={calLen} onChange={(e) => setCalLen(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyCalibration()} /> cm <button className="btn sm primary" data-testid="plan-cal-apply" onClick={applyCalibration}>Appliquer</button></span>}</div>}
         {ul && !ul.calibrated && tool !== 'calibrate' && <div className="warnline">Fond de plan non étalonné : son échelle est approximative, n'en déduis aucune cote.</div>}
@@ -458,7 +485,7 @@ export function PlanEditor({ snap }: { snap: number }) {
       <div className="pzoom">
         <button className="btn icon sm" onClick={() => zoom(1 / 1.25)} title="Zoom +" data-testid="plan-zoom-in"><Icon n="plus" /></button>
         <button className="btn icon sm" onClick={() => zoom(1.25)} title="Zoom −"><span style={{ fontWeight: 800, fontSize: 16, lineHeight: 1 }}>−</span></button>
-        <button className="btn sm" onClick={() => fit()} title="Recadrer sur la pièce" data-testid="plan-fit">Ajuster</button>
+        <button className="btn sm" onClick={() => fit(room, size, tool === 'place')} title="Recadrer sur la pièce" data-testid="plan-fit">Ajuster</button>
       </div>
     </div>
   );

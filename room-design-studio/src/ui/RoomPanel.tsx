@@ -4,6 +4,7 @@ import { uid } from '../model/catalog';
 import { type Opening, type OpeningKind, type WallId } from '../model/types';
 import { area, isRectangular, perimeter, roomWalls, validateRoom, wallColor, wallLength } from '../model/geometry';
 import { setRect } from '../model/planOps';
+import { levelName } from '../model/house';
 import { OPENING_DEFAULT, OPENING_LABEL } from '../model/openings';
 import { FLOORS } from '../three/textures';
 import { Icon, Num } from './common';
@@ -28,6 +29,8 @@ export function RoomPanel() {
       <div className="sect"><h3>Pièce</h3>
         <div className="stack">
           <label className="f">Nom<input type="text" value={room.name} onChange={(e) => up('Nom de la pièce', (r) => { r.name = e.target.value; }, { coalesce: 'rn' })} /></label>
+          <div className="row"><label className="f grow">Niveau<select data-testid="room-level" value={room.level ?? 0} onChange={(e) => up('Niveau de la pièce', (r) => { r.level = +e.target.value; })}>{[-1, 0, 1, 2, 3].map((n) => <option key={n} value={n}>{levelName(n)}</option>)}</select></label>
+            {p.rooms.length > 1 && <button className="btn sm danger" style={{ alignSelf: 'flex-end' }} data-testid="room-delete" onClick={() => { if (confirm(`Supprimer la pièce « ${room.name} » de ce projet ?`)) { useStore.getState().select(null); useStore.getState().update('Suppression de pièce', (d) => { d.rooms = d.rooms.filter((r) => r.id !== room.id); d.activeRoomId = d.rooms[0].id; }); } }}><Icon n="trash" />Supprimer la pièce</button>}</div>
           <div className="grid3">
             <div className="stack" style={{ gap: 4 }}><Num label={rect ? 'Largeur (A/C)' : 'Emprise X'} testid="room-w" value={room.width} min={100} max={3000} disabled={!rect} onChange={(v) => up('Largeur pièce', (r) => { setRect(r, v, r.length); }, { coalesce: 'rw' })} />{M('width')}</div>
             <div className="stack" style={{ gap: 4 }}><Num label={rect ? 'Longueur (B/D)' : 'Emprise Z'} testid="room-l" value={room.length} min={100} max={3000} disabled={!rect} onChange={(v) => up('Longueur pièce', (r) => { setRect(r, r.width, v); }, { coalesce: 'rl' })} />{M('length')}</div>

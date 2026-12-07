@@ -45,6 +45,8 @@ export interface Room {
   measuredWalls?: Record<WallId, boolean>;               // longueur de mur relevée par l'utilisateur
   wallColors: Record<WallId, string>;
   underlay?: Underlay;
+  /** Position de la pièce dans le plan de la maison (cm) — coin (0,0) de son contour. */
+  pos?: { x: number; z: number };
   ceilingColor: string; floor: FloorSpec;
   openings: Opening[]; items: Item[];
 }

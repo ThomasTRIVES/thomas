@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const P: Record<string, string> = {
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', plus: 'M12 5v14M5 12h14', box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
@@ -19,7 +20,7 @@ export const Icon = ({ n, className = '' }: { n: string; className?: string }) =
 
 export function Modal({ children, onClose, wide }: { children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
-  return <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className={'card modal' + (wide ? ' wide' : '')}>{children}</div></div>;
+  return createPortal(<div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.stopPropagation()}><div className={'card modal' + (wide ? ' wide' : '')}>{children}</div></div>, document.body);
 }
 
 /** Champ numérique : on peut taper librement, la valeur est validée à chaque frappe valide. */
