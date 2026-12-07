@@ -32,6 +32,9 @@ Pas encore défini : se construit à partir des captures Pinterest. Voir `01_STY
 - ✅ Cadres en portrait, 50×70 = intérieur visible du maillot (cadre extérieur plus grand)
 - À renseigner au fil de l'eau.
 
+## 5b. Existant dans la chambre (observé, cotes ⚠️ estimées)
+- Armoire blanche type PAX ~100–120 × ~230 cm · meuble bois massif ~130–140 × ~140 cm · miroir cadre noir · 8 casquettes murales · sol vinyle clair · murs blancs + un mur gris · cadres maillots noirs fins
+
 ## 6. Décisions prises
 - Cadres en portrait.
 
@@ -43,3 +46,6 @@ Pas encore défini : se construit à partir des captures Pinterest. Voir `01_STY
 ## 8. Journal des échanges
 - 2026-12-07 : création de l'arborescence, du calculateur de mur et du questionnaire chambre.
 - 2026-12-07 (2) : mur principal 243×200 cm reçu ; calcul : max 8 cadres sur ce mur. Plans SVG dans `06_PLANS_2D/chambre/`.
+- 2026-12-07 (3) : photo + vidéo reçues (`03_APPARTEMENT_ACTUEL/CHAMBRE/ANALYSE_PHOTOS_01.md`). 3 maillots déjà encadrés (noir, ~50×70) ; armoire blanche PAX, meuble bois sur mesure, miroir, 8 casquettes, sol clair.
+- 2026-12-07 (4) : lancement de l'application web ROOM DESIGN STUDIO (`/room-design-studio`).
+- 2026-12-07 (5) : room tour reçu (basse résolution). Correction : **plus de 3 maillots encadrés** (≥6–8) + maillots sur cintre ; lit bas contre mur gris avec étagère ; banquette bleu-jaune ; commode sous la fenêtre. Voir `ANALYSE_ROOM_TOUR_01.md`. Question ouverte : quel mur fait 243×200 et combien de cadres déjà posés.
