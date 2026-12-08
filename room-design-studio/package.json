@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
-    "e2e": "node tests/e2e.mjs && node tests/plan-e2e.mjs && node tests/house-e2e.mjs && node tests/create-e2e.mjs && node tests/video-e2e.mjs && node tests/theme-e2e.mjs && node tests/library-e2e.mjs && node tests/universal-e2e.mjs && node tests/ikea-e2e.mjs",
+    "e2e": "node tests/e2e.mjs && node tests/plan-e2e.mjs && node tests/house-e2e.mjs && node tests/create-e2e.mjs && node tests/video-e2e.mjs && node tests/theme-e2e.mjs && node tests/library-e2e.mjs && node tests/universal-e2e.mjs && node tests/ikea-e2e.mjs && node tests/inspiration-e2e.mjs",
     "deploy": "npm run build && npx wrangler deploy"
   },
   "dependencies": {

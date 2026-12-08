@@ -61,6 +61,22 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | Bibliothèque de matériaux (45 + matériaux personnels) appliquée aux objets, au sol et aux murs | ✅ | e2e |
 | Recherche par pièce, filtres min / max (L, P, H, diamètre), recherche dans la fiche technique, « Récemment utilisés », liste d'achats avec total et CSV, renommer / supprimer une catégorie | ✅ | e2e |
 
+## v0.5 — Inspirations (Pinterest & idées)
+| Fonction | État | Preuve |
+|---|---|---|
+| Mosaïque à hauteurs variables, chargement progressif, aperçu plein écran, favoris, 2 colonnes sur téléphone | ✅ | `tests/inspiration-e2e.mjs` |
+| Import d'images (plusieurs, glisser-déposer, coller) ; palette dominante **mesurée** sur les pixels (k-moyennes) ; anciennes inspirations reprises (palette recalculée) | ✅ | unit + e2e |
+| Lien Pinterest → oEmbed officiel (`/api/pin`) : image, titre, auteur, lien d'origine ; lien court pin.it suivi ; profil ou tableau refusé avec message | ✅ | e2e (vraie épingle) |
+| Partage vers l'app (cible de partage PWA, Android) ; bouton « Coller » | ✅ | e2e (`?share_text=`) |
+| Recherche dans mes inspirations + filtres (pièce, style, couleur, matériau, mobilier, budget, surface) ; « Chercher sur Pinterest » externe | ✅ | unit + e2e |
+| Tableaux illimités, plusieurs tableaux par image, déplacer, notes, étiquettes, réorganisation libre | ✅ | unit + e2e |
+| Éléments repérés ↔ bibliothèque (mes objets d'abord, sinon modèle générique) ; ajout à la bibliothèque avec image et lien ; ajout à un projet (photo de référence) | ✅ | unit + e2e |
+| « Reproduire cette ambiance » : copie du projet, vraies cotes, palette mesurée, sol si identifié, objets posés seulement s'ils tiennent (refus expliqués), original intact | ✅ | unit + e2e (pièce 400 × 350) |
+| Moodboards (inspirations, photos, meubles, matériaux, couleurs, notes) ; export PNG et PDF générés localement | ✅ | unit (PDF) + e2e (fichiers vérifiés) |
+| Analyse IA des inspirations (reconnu / supposé) | ⚙️ prête, inactive sans `ANTHROPIC_API_KEY` (annoncé dans l'interface) | e2e (état « non configurée ») |
+| Compte Pinterest via l'API officielle v5 (OAuth, tableaux, épingles, recherche dans mes épingles) | ⚙️ code prêt, inactif sans `PINTEREST_APP_ID` / `PINTEREST_APP_SECRET` ; jamais testé contre un vrai compte | e2e (état « non configurée ») |
+| Recherche dans **tout** Pinterest par API | ❌ non disponible : point d'accès « partner search » en bêta, réservé à certaines applications. Remplacé par la recherche externe + coller un lien. | — |
+
 ## Limites connues
 - Vignettes 3D et formes « détaillées » : volumes proportionnels, pas des reproductions des produits. Le niveau « fidèle » exige un modèle 3D importé (fichier du fabricant ou du site).
 - Fenêtres de toit / Velux : posées sous le plafond comme objet ; le toit et les rampants ne sont pas modélisés.

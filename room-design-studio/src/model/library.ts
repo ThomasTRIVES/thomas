@@ -154,9 +154,17 @@ export const COLOR_NAMES: [string, string][] = [
   ['Bleu ciel', '#9cc3e0'], ['Bleu', '#2f5fa3'], ['Bleu marine', '#1f2f4f'], ['Bleu canard', '#1f5f63'], ['Violet', '#6b4f8f'], ['Doré', '#c8a14a'], ['Argenté', '#b8bcc2'],
 ];
 const hex2rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** Couleur → espace Lab (perceptuel, D65) : la distance correspond mieux à ce que l'œil perçoit. */
+function lab(hex: string): [number, number, number] {
+  const [r, g, b] = hex2rgb(hex).map((v) => { const c = v / 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; });
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const X = f((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047), Y = f(r * 0.2126 + g * 0.7152 + b * 0.0722), Z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+}
+const LABS = COLOR_NAMES.map(([n, c]) => [n, lab(c)] as const);
 export function nearestColorName(hex: string): string {
-  const [r, g, b] = hex2rgb(hex); let best = COLOR_NAMES[0][0], bd = Infinity;
-  for (const [n, c] of COLOR_NAMES) { const [R, G, B] = hex2rgb(c); const d = 2 * (r - R) ** 2 + 4 * (g - G) ** 2 + 3 * (b - B) ** 2; if (d < bd) { bd = d; best = n; } }
+  const [L, A, B] = lab(hex); let best = COLOR_NAMES[0][0], bd = Infinity;
+  for (const [n, [l, a, b]] of LABS) { const d = (L - l) ** 2 + (A - a) ** 2 + (B - b) ** 2; if (d < bd) { bd = d; best = n; } }
   return best;
 }
 /** Famille de couleur (pour le filtre). */

@@ -5,7 +5,7 @@ import type { PhotoMeta } from '../model/types';
 import { delBlob, getBlob, putBlob } from '../store/storage';
 import { Icon, Modal } from './common';
 
-export const ANGLES = ['Non classé', "Vue d'ensemble (depuis la porte)", 'Mur A', 'Mur B', 'Mur C', 'Mur D', 'Coin A-B', 'Coin B-C', 'Coin C-D', 'Coin D-A', 'Fenêtre', 'Porte', 'Sol', 'Plafond', 'Meuble / détail'];
+export const ANGLES = ['Non classé', "Vue d'ensemble (depuis la porte)", 'Mur A', 'Mur B', 'Mur C', 'Mur D', 'Coin A-B', 'Coin B-C', 'Coin C-D', 'Coin D-A', 'Fenêtre', 'Porte', 'Sol', 'Plafond', 'Meuble / détail', 'Inspiration'];
 const REQUIRED = ['Mur A', 'Mur B', 'Mur C', 'Mur D', "Vue d'ensemble (depuis la porte)", 'Sol', 'Plafond', 'Fenêtre'];
 const GUIDE = [
   ['Pièce rangée, lumière allumée + volets ouverts', 'Évite les ombres dures et les reflets.'],

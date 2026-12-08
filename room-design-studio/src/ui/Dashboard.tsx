@@ -3,7 +3,8 @@ import type { Project, SpaceKind } from '../model/types';
 import { newProject, newRoom } from '../model/defaults';
 import { attachProjectToHouse, levelName, totalArea } from '../model/house';
 import { uid } from '../model/catalog';
-import { deleteProject, deleteInspo, getInspoImg, listInspos, listProjects, saveInspo, saveProject, type Inspo } from '../store/storage';
+import { deleteProject, listProjects, saveProject } from '../store/storage';
+import { InspirationsView } from './inspo/InspirationsView';
 import { Icon, Modal, Num, fmtDate, Seg } from './common';
 import { parseProjectJSON } from '../three/exporters';
 import { Logo } from './Logo';
@@ -100,27 +101,13 @@ function NewProject({ onClose, onCreate }: { onClose: () => void; onCreate: (p: 
   );
 }
 
-function InspoBoard() {
-  const [items, setItems] = useState<(Inspo & { url?: string })[]>([]); const [cat, setCat] = useState('Chambre'); const input = useRef<HTMLInputElement>(null);
-  const load = useCallback(async () => { const l = await listInspos(); setItems(await Promise.all(l.map(async (i) => { const b = await getInspoImg(i.id); return { ...i, url: b ? URL.createObjectURL(b) : undefined }; }))); }, []);
-  useEffect(() => { void load(); }, [load]);
-  const add = async (files: FileList | File[]) => { for (const f of Array.from(files)) if (f.type.startsWith('image/')) await saveInspo({ id: uid('in'), name: f.name, category: cat, note: '', addedAt: Date.now() }, f); await load(); };
-  const cats = ['Chambre', 'Salon', 'Cuisine', 'Maillots / galerie', 'Maison / extérieur', 'Mobilier', 'Couleurs'];
-  return (
-    <div>
-      <div className="row" style={{ marginBottom: 16, flexWrap: 'wrap' }}><span className="muted">Classer dans :</span>{cats.map((c) => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(c)}>{c}</button>)}</div>
-      <div className="drop" data-testid="inspo-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
-        Glisse ici des captures Pinterest ou des photos <input ref={input} type="file" multiple accept="image/*" hidden data-testid="inspo-input" onChange={(e) => e.target.files && add(e.target.files)} /> <button className="btn sm" onClick={() => input.current?.click()}>Parcourir</button>
-        <div className="small" style={{ marginTop: 6 }}>Stockage local uniquement (aucune connexion à Pinterest).</div></div>
-      <div className="inspo-grid" style={{ marginTop: 20 }}>{items.map((i) => <div key={i.id} className="card inspo" data-testid="inspo-item">{i.url && <img src={i.url} alt={i.name} />}<div className="cap"><b>{i.category}</b>
-        <button className="btn icon sm ghost danger" style={{ float: 'right' }} onClick={async () => { await deleteInspo(i.id); void load(); }}><Icon n="trash" /></button></div></div>)}</div>
-      {!items.length && <p className="muted">Aucune inspiration. Commence par déposer quelques images.</p>}
-    </div>
-  );
-}
-
 export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
-  const [nav, setNav] = useState<Nav>('home'); const [list, setList] = useState<Project[]>([]); const [np, setNp] = useState(false);
+  const [boot] = useState(() => { // partage vers l'app (Android) ou retour de la connexion Pinterest
+    const q = new URLSearchParams(location.search); const shared = [q.get('share_url'), q.get('share_text'), q.get('share_title')].filter(Boolean).join(' ');
+    const pin = q.get('pinterest'); if (shared || pin) history.replaceState(null, '', location.pathname);
+    return { shared: shared || undefined, pin };
+  });
+  const [nav, setNav] = useState<Nav>(boot.shared || boot.pin ? 'inspo' : 'home'); const [list, setList] = useState<Project[]>([]); const [np, setNp] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const load = useCallback(async () => setList(await listProjects()), []);
   useEffect(() => { void load(); }, [load]);
@@ -137,7 +124,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
       <aside className="side">
         <div className="brand"><Logo size={36} /></div>
         <NavBtn id="home" icon="home" label="Accueil" /><NavBtn id="rooms" icon="cube" label="Mes pièces" n={list.length} /><NavBtn id="apts" icon="building" label="Mes appartements" n={apts.length} />
-        <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="lib" icon="sofa" label="Bibliothèque d'objets" /><NavBtn id="inspo" icon="image" label="Mes inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
+        <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="lib" icon="sofa" label="Bibliothèque d'objets" /><NavBtn id="inspo" icon="image" label="Inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
         <div style={{ flex: 1 }} /><ThemeToggle label /><button className="btn" onClick={() => importRef.current?.click()}><Icon n="upload" />Importer un projet (.rds.json)</button>
         <input ref={importRef} type="file" accept=".json,application/json" hidden data-testid="import-json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ''; }} />
         <div className="muted small" style={{ padding: '10px 10px 0' }}>Tout est stocké localement dans ce navigateur. Pense à exporter tes projets.</div>
@@ -154,7 +141,9 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
         {nav === 'house' && <><div className="hero"><div><h1>Ma future maison</h1><p>Une maison = un projet avec plusieurs pièces, rangées par niveau. Crée une maison puis ajoute ses pièces (menu des pièces dans l'éditeur), ou rattache une pièce existante avec le bouton <Icon n="house" /> de sa carte.</p></div></div>{grid(house)}
           <h2 className="sec">Feuille de route maison</h2><div className="card roadmap"><div><b>Disponible</b><div className="muted small">Plusieurs pièces par maison, niveaux, rattachement de pièces existantes, placement aimanté des pièces dans le plan 2D.</div></div><div><b>Ensuite</b><div className="muted small">3D de la maison entière, escaliers, terrain, garage, terrasse.</div></div><div><b>Plus tard</b><div className="muted small">Cuisine, salles de bain, garage, terrasse, extérieurs.</div></div></div></>}
         {nav === 'lib' && <><div className="hero"><div><h1>Bibliothèque d'objets</h1><p>Ton catalogue personnel de mobilier, déco, plantes et équipements : importe un produit depuis un lien ou une photo, garde ses vraies dimensions et pose-le dans toutes tes pièces.</p></div></div><LibraryView /></>}
-        {nav === 'inspo' && <><div className="hero"><div><h1>Mes inspirations Pinterest</h1><p>Dépose tes captures par catégorie : elles nourriront ton identité visuelle.</p></div></div><InspoBoard /></>}
+        {nav === 'inspo' && <><div className="hero"><div><h1>Inspirations</h1><p>Trouve des idées, range-les dans tes tableaux, compose des moodboards et transforme une ambiance en projet 3D éditable, aux vraies cotes de ta pièce.</p></div></div>
+          {boot.pin && <div className="note" style={{ marginBottom: 12 }} data-testid="pin-return">{boot.pin === 'connecte' ? 'Compte Pinterest connecté.' : boot.pin === 'refuse' ? 'Connexion Pinterest annulée.' : 'La connexion Pinterest a échoué.'}</div>}
+          <InspirationsView onOpenProject={onOpen} sharedText={boot.shared} initialTab={boot.pin ? 'pinterest' : undefined} /></>}
         {nav === 'saved' && <><div className="hero"><div><h1>Projets 3D sauvegardés</h1><p>Tous les projets enregistrés, reprenables à tout moment.</p></div></div>{grid(list, false)}{!list.length && <p className="muted">Rien d'enregistré pour l'instant.</p>}</>}
       </main>
       {np && <NewProject onClose={() => setNp(false)} onCreate={create} />}
