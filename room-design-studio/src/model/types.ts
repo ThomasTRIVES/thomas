@@ -31,7 +31,10 @@ export interface Item {
   moulding?: number;                     // cadres : épaisseur de baguette (cm)
   jersey?: JerseyMeta;
   light?: LightMeta;
-  custom?: { glbKey: string };           // objet 3D importé (phase 5)
+  custom?: { glbKey: string; format?: 'glb' | 'gltf' | 'obj' }; // modèle 3D importé (mis à l'échelle des cotes)
+  libId?: string;                        // objet issu de la bibliothèque personnelle
+  dimsUnknown?: boolean;                 // cotes inconnues : volume indicatif affiché en transparence
+  finishMat?: string;                    // matériau libre (texte) repris de la fiche
 }
 
 export interface FloorSpec { material: string; color: string }

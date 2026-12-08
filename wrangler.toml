@@ -1,7 +1,13 @@
 # Déploiement Cloudflare (Workers + fichiers statiques) depuis la racine du dépôt.
 name = "room-design-studio"
 compatibility_date = "2026-01-01"
+main = "room-design-studio/worker/index.ts"
 
 [assets]
 directory = "./room-design-studio/dist"
 not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Analyse IA des photos (facultative) : ajouter le secret ANTHROPIC_API_KEY dans Cloudflare
+# (Workers > room-design-studio > Paramètres > Variables et secrets). Sans clé, la saisie reste manuelle.

@@ -1,6 +1,8 @@
 // Éditeur de plan 2D coté (SVG, unités = cm). Toute modification passe par le store : la 3D suit automatiquement.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PLAN_COLORS, useTheme } from './theme';
+import { LIB_MIME, placeLibObject } from './library/util';
+import { useLibrary } from '../store/library';
 import { useStore } from '../store/store';
 import { activeRoom } from '../model/defaults';
 import type { Opening, OpeningKind, Room } from '../model/types';
@@ -328,6 +330,16 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
     <div className="plan" ref={wrap} data-testid="plan-editor">
       <svg ref={svg} data-testid="plan-svg" viewBox={`${vb.x} ${vb.z} ${vb.w} ${vh}`} preserveAspectRatio="xMinYMin meet"
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes(LIB_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
+        onDrop={(e) => {
+          const lid = e.dataTransfer.getData(LIB_MIME); if (!lid) return; e.preventDefault();
+          const q = toCm(e), o = useLibrary.getState().objects.find((x) => x.id === lid); if (!o) return;
+          if (o.mount === 'wall') { // objet mural : mur le plus proche du point de dépôt
+            let best: { id: string; u: number; d: number } | null = null;
+            for (const w of walls) { const r = distToSegment(q.x, q.z, w.p0, w.p1); if (!best || r.d < best.d) best = { id: w.id, u: r.t * w.len, d: r.d }; }
+            placeLibObject(lid, best ? { wall: best.id, u: best.u } : undefined);
+          } else placeLibObject(lid, { x: Math.round(q.x), z: Math.round(q.z) });
+        }}
         style={{ cursor: tool === 'select' ? (drag.current?.k === 'pan' ? 'grabbing' : 'default') : tool === 'underlay' || tool === 'place' ? 'move' : 'crosshair' }}>
         <defs>
           <pattern id="pg" width={gridStep} height={gridStep} patternUnits="userSpaceOnUse"><path d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`} fill="none" stroke={C.grid} strokeWidth={0.6 * k} /></pattern>

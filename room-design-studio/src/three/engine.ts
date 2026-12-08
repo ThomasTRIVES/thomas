@@ -304,6 +304,11 @@ export class Engine {
     for (const h of hits) { let o: THREE.Object3D | null = h.object; while (o && !o.userData.itemId) o = o.parent; if (o) return o.userData.itemId as string; }
     return null;
   }
+  /** Point de dépôt (glisser-déposer depuis la bibliothèque) : sol et mur visés sous le pointeur. */
+  dropTarget(clientX: number, clientY: number) {
+    const e = { clientX, clientY } as PointerEvent;
+    return { floor: this.floorHit(e), wall: this.wallHit(e) };
+  }
   private floorHit(e: PointerEvent): { x: number; z: number } | null {
     this.raycaster.setFromCamera(this.ndc(e), this.camera);
     const p = new THREE.Vector3(); const ok = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p);

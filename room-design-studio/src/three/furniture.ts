@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Item } from '../model/types';
 import { artTexture, jerseyPlaceholder, photoTexture } from './textures';
+import { SHAPE_BUILDERS } from './shapes';
+import { attachModel } from './models';
 
 const FINISH: Record<string, [number, number]> = { mat: [0.9, 0], bois: [0.65, 0], metal: [0.3, 0.8], tissu: [1, 0], laque: [0.25, 0.05] };
 function M(color: string, finish = 'mat', extra: Partial<THREE.MeshStandardMaterialParameters> = {}) {
@@ -203,8 +205,20 @@ function frame(it: Item, ctx: BuildCtx, jersey: boolean) {
 }
 
 export function buildItem(it: Item, ctx: BuildCtx): THREE.Group {
-  const f = B[it.type] ?? B.cube;
-  const g = f(it, ctx);
+  let g: THREE.Group;
+  if (it.custom) { // modèle 3D importé : volume d'attente aux cotes, remplacé dès que le modèle est chargé
+    g = new THREE.Group();
+    const ph = box(cm(it.w), cm(it.h), cm(it.d), 0, 0, 0, M(it.color, 'mat', { transparent: true, opacity: 0.35 }));
+    g.add(ph); attachModel(g, it.custom.glbKey, it.custom.format ?? 'glb', cm(it.w), cm(it.h), cm(it.d), ph, ctx.onTexture);
+  } else {
+    const f = B[it.type] ?? SHAPE_BUILDERS[it.type] ?? B.cube;
+    g = f(it, ctx);
+  }
+  if (it.dimsUnknown) { // cotes inconnues : volume indicatif, translucide et entouré d'un cadre pointillé
+    g.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) { mt.transparent = true; mt.opacity = Math.min(mt.opacity, 0.45); } });
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(cm(it.w), cm(it.h), cm(it.d))), new THREE.LineDashedMaterial({ color: '#c46a00', dashSize: 0.04, gapSize: 0.03 }));
+    e.position.y = cm(it.h) / 2; e.computeLineDistances(); g.add(e);
+  }
   g.name = it.name;
   g.userData = { itemId: it.id, item: { ...it, jersey: it.jersey ? { ...it.jersey, photo: it.jersey.photo ? '[photo]' : undefined } : undefined } };
   return g;

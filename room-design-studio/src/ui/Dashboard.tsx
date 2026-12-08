@@ -8,9 +8,10 @@ import { Icon, Modal, Num, fmtDate, Seg } from './common';
 import { parseProjectJSON } from '../three/exporters';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { LibraryView } from './library/LibraryView';
 import { fileToUnderlay } from '../model/underlay';
 
-type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'inspo' | 'saved';
+type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'lib' | 'inspo' | 'saved';
 
 function AttachModal({ src, houses, onClose, onDone }: { src: Project; houses: Project[]; onClose: () => void; onDone: () => void }) {
   const [target, setTarget] = useState<string>(houses[0]?.id ?? 'new'); const [newName, setNewName] = useState('Ma future maison'); const [level, setLevel] = useState(0); const [remove, setRemove] = useState(false);
@@ -136,7 +137,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
       <aside className="side">
         <div className="brand"><Logo size={36} /></div>
         <NavBtn id="home" icon="home" label="Accueil" /><NavBtn id="rooms" icon="cube" label="Mes pièces" n={list.length} /><NavBtn id="apts" icon="building" label="Mes appartements" n={apts.length} />
-        <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="inspo" icon="image" label="Mes inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
+        <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="lib" icon="sofa" label="Bibliothèque d'objets" /><NavBtn id="inspo" icon="image" label="Mes inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
         <div style={{ flex: 1 }} /><ThemeToggle label /><button className="btn" onClick={() => importRef.current?.click()}><Icon n="upload" />Importer un projet (.rds.json)</button>
         <input ref={importRef} type="file" accept=".json,application/json" hidden data-testid="import-json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ''; }} />
         <div className="muted small" style={{ padding: '10px 10px 0' }}>Tout est stocké localement dans ce navigateur. Pense à exporter tes projets.</div>
@@ -152,6 +153,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
         {nav === 'apts' && <><div className="hero"><div><h1>Mes appartements</h1><p>Pièces de ton logement actuel.</p></div></div>{grid(apts)}</>}
         {nav === 'house' && <><div className="hero"><div><h1>Ma future maison</h1><p>Une maison = un projet avec plusieurs pièces, rangées par niveau. Crée une maison puis ajoute ses pièces (menu des pièces dans l'éditeur), ou rattache une pièce existante avec le bouton <Icon n="house" /> de sa carte.</p></div></div>{grid(house)}
           <h2 className="sec">Feuille de route maison</h2><div className="card roadmap"><div><b>Disponible</b><div className="muted small">Plusieurs pièces par maison, niveaux, rattachement de pièces existantes, placement aimanté des pièces dans le plan 2D.</div></div><div><b>Ensuite</b><div className="muted small">3D de la maison entière, escaliers, terrain, garage, terrasse.</div></div><div><b>Plus tard</b><div className="muted small">Cuisine, salles de bain, garage, terrasse, extérieurs.</div></div></div></>}
+        {nav === 'lib' && <><div className="hero"><div><h1>Bibliothèque d'objets</h1><p>Ton catalogue personnel de mobilier, déco, plantes et équipements : importe un produit depuis un lien ou une photo, garde ses vraies dimensions et pose-le dans toutes tes pièces.</p></div></div><LibraryView /></>}
         {nav === 'inspo' && <><div className="hero"><div><h1>Mes inspirations Pinterest</h1><p>Dépose tes captures par catégorie : elles nourriront ton identité visuelle.</p></div></div><InspoBoard /></>}
         {nav === 'saved' && <><div className="hero"><div><h1>Projets 3D sauvegardés</h1><p>Tous les projets enregistrés, reprenables à tout moment.</p></div></div>{grid(list, false)}{!list.length && <p className="muted">Rien d'enregistré pour l'instant.</p>}</>}
       </main>

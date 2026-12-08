@@ -1,4 +1,4 @@
-# État d'avancement (v0.2) — 7 déc. 2026
+# État d'avancement (v0.3) — 8 déc. 2026
 
 Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jamais simulé)
 
@@ -11,7 +11,7 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | 3 | Contrôles de cohérence (hors pièce, chevauchements, porte, plafond) | ✅ | e2e + 8 tests unitaires |
 | 4 | Reconstruction auto depuis photos / détection IA | ⛔ | écran « pas encore disponible » (assumé) |
 | 5 | Bibliothèque : 28 objets paramétriques, 15 catégories, recherche/filtre, cotes et couleurs | ✅ | e2e |
-| 5 | Import d'objets .glb personnels | ⛔ | — |
+| 5 | Import d'objets .glb / .gltf / .obj personnels | ✅ v0.3 | `tests/library-e2e.mjs` |
 | 5 | Module maillots : capacité, grilles, perso/joueurs, futurs, photo par maillot, composition automatique sur un mur | ✅ | e2e (8 cadres, écart 6,00 cm exact, marge centrée) |
 | 6 | Assistant IA | ⛔ | écran « pas encore disponible » |
 | 7 | Sauvegarde auto, annuler/rétablir, historique, versions, comparaison côte à côte | ✅ | e2e |
@@ -31,7 +31,22 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | Vidéo « Du croquis à la réalité » (MP4 local, 3 formats, 4 durées) | ✅ prototype | `tests/video-e2e.mjs` |
 | Reconnaissance IA des croquis et des photos, assistant IA | ⛔ | affiché « non disponible » |
 
+## v0.3 — Bibliothèque d'objets
+| Fonction | État | Preuve |
+|---|---|---|
+| Catégories et sous-catégories, catégories personnelles | ✅ | `tests/library-e2e.mjs` |
+| Fiche technique modifiable, fiabilité des cotes, « Dimensions à renseigner » | ✅ | `tests/library-e2e.mjs` |
+| Ajout depuis photos (plusieurs, appareil photo), couleur dominante locale | ✅ | `tests/library-e2e.mjs` |
+| Analyse IA des photos | 🟡 | code prêt ; active seulement avec le secret `ANTHROPIC_API_KEY` dans Cloudflare, sinon affiché « non configurée » |
+| Import depuis un lien (JSON-LD, Open Graph, texte ; cotes du colis écartées ; modèle 3D du site) | ✅ IKEA | `tests/library.test.ts` (page IKEA réelle) + e2e réseau réel |
+| Sites qui bloquent (Leroy Merlin, Maisons du Monde, La Redoute : 403 ; Amazon : page vide) | 🟡 | échec annoncé, saisie manuelle proposée, lien conservé |
+| 3D générique proportionnelle, import GLB/GLTF/OBJ mis aux cotes | ✅ | e2e (modèle IKEA 105 × 75 × 50 cm) |
+| Pose dans l'éditeur : clic, glisser-déposer plan et 3D, accroche murale, changer de pièce, même fiche dans plusieurs pièces | ✅ | e2e |
+| Recherche, filtres, favoris, utilisés, comparaison | ✅ | e2e |
+| Export / import JSON avec photos et modèles (autre appareil) | ✅ | e2e (2ᵉ navigateur) |
+
 ## Limites connues
+- Bibliothèque : une forme générique n'est pas une reproduction du produit ; seule l'importation d'un vrai modèle 3D donne la forme exacte.
 - Plafond plat uniquement (pas encore de mansarde ou de plafond incliné). La 3D affiche une seule pièce à la fois (pas encore la maison entière).
 - Vidéo : rendu « maquette » temps réel (pas de ray-tracing). Musique en AAC si le navigateur sait l'encoder, sinon Opus.
 - Le rendu est « maquette » (pas de ray-tracing) ; les maillots affichent un gabarit tant qu'aucune photo n'est ajoutée.

@@ -38,3 +38,11 @@ L'icône s'ouvre en plein écran. Après la première ouverture, l'app **fonctio
 - Les projets et photos sont stockés **sur l'appareil** (IndexedDB) : le téléphone et le PC ont chacun leurs données. Pour passer de l'un à l'autre : *Exporter → Envoyer / partager…* (projet complet avec photos), puis *Importer un projet* sur l'autre appareil.
 - Si tu efface les données du navigateur/de Safari, les projets disparaissent : exporte régulièrement.
 - Synchronisation automatique téléphone ↔ PC possible plus tard avec Cloudflare (Pages Functions + R2/D1, plan gratuit suffisant) ; non implémentée à ce stade.
+
+## API `/api` (v0.3 : import depuis un lien, analyse IA des photos)
+Le Worker (`worker/index.ts`) sert les fichiers de `dist` et répond à `/api/*` :
+- `/api/product?url=…` lit une page produit et en extrait les données (sans clé) ;
+- `/api/image` et `/api/model` téléchargent les photos et le modèle 3D publiés par le site ;
+- `/api/analyze` (analyse IA des photos) ne fonctionne **que si** le secret `ANTHROPIC_API_KEY` est défini. Sinon, l'application affiche « Analyse IA non configurée » et rien n'est simulé.
+
+Ajouter la clé (facultatif) : tableau de bord Cloudflare → Workers & Pages → `room-design-studio` → Settings → Variables and Secrets → **Add** → type *Secret*, nom `ANTHROPIC_API_KEY`. Ou en ligne de commande : `npx wrangler secret put ANTHROPIC_API_KEY`. Ne mets jamais la clé dans le code ni dans le dépôt.

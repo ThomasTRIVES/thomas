@@ -4,19 +4,23 @@ import { activeRoom } from '../model/defaults';
 import { outerSize, roomWalls, validateRoom, wallLength } from '../model/geometry';
 import { type Item } from '../model/types';
 import { CATALOG, CATEGORIES } from '../model/catalog';
-import { deleteItem, duplicateItem, patchItem, resizePhoto } from '../store/actions';
+import { deleteItem, duplicateItem, moveItemToRoom, patchItem, resizePhoto } from '../store/actions';
+import { useLibrary } from '../store/library';
+import { DIM_SOURCE, sceneDims } from '../model/library';
 import { Icon, Num } from './common';
 
 export function Inspector({ id }: { id: string }) {
   const p = useStore((s) => s.project)!; const room = activeRoom(p);
   const it = room.items.find((i) => i.id === id); const fileRef = useRef<HTMLInputElement>(null);
+  const libObjs = useLibrary((s) => s.objects), libMeta = useLibrary((s) => s.meta);
   if (!it) return null;
   const cat = CATALOG.find((c) => c.type === it.type);
-  const min = cat?.min ?? [5, 1, 1], max = cat?.max ?? [1000, 1000, 500];
+  const min = it.libId ? [1, 0.5, 0.5] : cat?.min ?? [5, 1, 1], max = it.libId ? [2000, 2000, 800] : cat?.max ?? [1000, 1000, 500];
   const P = (label: string, fn: (i: Item) => void) => patchItem(id, label, fn);
   const o = outerSize(it);
   const warnings = validateRoom(room).filter((w) => w.itemId === id);
   const isFrame = it.type === 'jersey-frame' || it.type === 'art-frame';
+  const lib = it.libId ? libObjs.find((o) => o.id === it.libId) : undefined;
   return (
     <div data-testid="inspector">
       <div className="sect">
@@ -24,14 +28,17 @@ export function Inspector({ id }: { id: string }) {
           <button className="btn icon ghost" title="Dupliquer (Ctrl+D)" onClick={() => duplicateItem(id)}><Icon n="copy" /></button>
           <button className="btn icon ghost mobile-only" title="Fermer" onClick={() => useStore.getState().select(null)}><Icon n="x" /></button>
           <button className="btn icon ghost danger" title="Supprimer (Suppr)" data-testid="delete-item" onClick={() => deleteItem(id)}><Icon n="trash" /></button></div>
-        <div className="muted small" style={{ marginTop: 6 }}>{CATEGORIES.find((c) => c.id === cat?.cat)?.label ?? it.type}</div>
+        <div className="muted small" style={{ marginTop: 6 }}>{lib ? <>Bibliothèque : <b>{lib.name}</b>{lib.brand ? ` · ${lib.brand}` : ''} · <span className={'badge ' + DIM_SOURCE[lib.dimSource].cls}>{DIM_SOURCE[lib.dimSource].short}</span></> : it.libId ? 'Objet de bibliothèque (fiche supprimée)' : CATEGORIES.find((c) => c.id === cat?.cat)?.label ?? it.type}</div>
+        {it.dimsUnknown && <div className="note warn small" style={{ marginTop: 8 }} data-testid="dims-unknown">Dimensions à renseigner : ce volume translucide est seulement indicatif. Saisis les vraies cotes ci-dessous ou dans la fiche.</div>}
+        {lib && (() => { const sd = sceneDims(lib, libMeta); const differs = !sd.indicative && (Math.abs(sd.w - it.w) > 0.05 || Math.abs(sd.d - it.d) > 0.05 || Math.abs(sd.h - it.h) > 0.05); return differs ? <button className="btn sm" style={{ marginTop: 8 }} data-testid="sync-lib" onClick={() => P('Cotes de la fiche', (i) => { i.w = sd.w; i.d = sd.d; i.h = sd.h; i.dimsUnknown = undefined; })}><Icon n="rotate" />Reprendre les cotes de la fiche ({sd.w} × {sd.d} × {sd.h})</button> : null; })()}
+        {p.rooms.length > 1 && <label className="f" style={{ marginTop: 8 }}>Changer de pièce<select value="" data-testid="move-room" onChange={(e) => e.target.value && moveItemToRoom(id, e.target.value)}><option value="">— déplacer vers… —</option>{p.rooms.filter((r) => r.id !== room.id).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
         {warnings.map((w, k) => <div key={k} className={'note ' + (w.level === 'error' ? 'err' : 'warn')} style={{ marginTop: 8 }}>{w.text}</div>)}
       </div>
       <div className="sect"><h3>Dimensions {isFrame ? '(zone visible)' : ''}</h3>
         <div className="grid3">
-          <Num label="Largeur" testid="dim-w" value={it.w} min={min[0]} max={max[0]} onChange={(v) => P('Largeur', (i) => { i.w = v; })} unit="" />
-          <Num label="Profondeur" testid="dim-d" value={it.d} min={min[1]} max={max[1]} onChange={(v) => P('Profondeur', (i) => { i.d = v; })} unit="" />
-          <Num label="Hauteur" testid="dim-h" value={it.h} min={min[2]} max={max[2]} onChange={(v) => P('Hauteur', (i) => { i.h = v; })} unit="" />
+          <Num label="Largeur" testid="dim-w" value={it.w} min={min[0]} max={max[0]} onChange={(v) => P('Largeur', (i) => { i.w = v; i.dimsUnknown = undefined; })} unit="" />
+          <Num label="Profondeur" testid="dim-d" value={it.d} min={min[1]} max={max[1]} onChange={(v) => P('Profondeur', (i) => { i.d = v; i.dimsUnknown = undefined; })} unit="" />
+          <Num label="Hauteur" testid="dim-h" value={it.h} min={min[2]} max={max[2]} onChange={(v) => P('Hauteur', (i) => { i.h = v; i.dimsUnknown = undefined; })} unit="" />
         </div>
         <div className="muted small" style={{ marginTop: 6 }}>en cm{isFrame ? ` · cadre extérieur : ${o.w.toFixed(1)} × ${o.h.toFixed(1)} cm` : ''}</div>
         {isFrame && <div className="grid2" style={{ marginTop: 8 }}>
@@ -63,7 +70,7 @@ export function Inspector({ id }: { id: string }) {
         <div className="row"><label className="f">Couleur<input type="color" value={it.color} onChange={(e) => P('Couleur', (i) => { i.color = e.target.value; })} /></label>
           {(it.color2 !== undefined) && <label className="f">{isFrame ? 'Fond' : 'Accent'}<input type="color" value={it.color2} onChange={(e) => P('Couleur 2', (i) => { i.color2 = e.target.value; })} /></label>}
           <label className="f grow">Finition<select value={it.finish ?? 'mat'} onChange={(e) => P('Finition', (i) => { i.finish = e.target.value; })}>
-            {['mat', 'bois', 'laque', 'metal', 'tissu'].map((f) => <option key={f}>{f}</option>)}</select></label></div>
+            {['mat', 'bois', 'laque', 'metal', 'tissu', 'ceramique', 'verre'].map((f) => <option key={f}>{f}</option>)}</select></label></div>
       </div>
       {it.light && <div className="sect"><h3>Éclairage</h3>
         <div className="stack"><label className="row"><input type="checkbox" checked={it.light.on} onChange={(e) => P('Lumière', (i) => { i.light!.on = e.target.checked; })} style={{ width: 'auto' }} />Allumé</label>

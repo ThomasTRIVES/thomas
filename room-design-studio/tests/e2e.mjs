@@ -41,7 +41,7 @@ await tid('view-wall-N').click(); await page.waitForTimeout(900); await shot('04
 // aucun avertissement de chevauchement
 ok((await page.getByTestId('warnings').count()) === 0, 'Aucun conflit détecté sur la composition');
 // ── bibliothèque : lit + lampe
-await tid('tab-lib').click(); await tid('lib-bed140').click(); await page.waitForTimeout(300);
+await tid('tab-lib').click(); await tid('plib-mode-gen').click(); await tid('lib-bed140').click(); await page.waitForTimeout(300);
 s = await S(); const bed = s.room.items.find((i) => i.type === 'bed'); ok(!!bed, 'Lit ajouté à un emplacement libre (x=' + bed.x + ', z=' + bed.z + ')');
 await tid('lib-floorlamp').click(); await tid('lib-ward100').click(); await page.waitForTimeout(300);
 await tid('view-orbit').click(); await page.waitForTimeout(900); await shot('05-orbite-meubles');
@@ -76,7 +76,7 @@ await tid('view-top').click(); await page.waitForTimeout(1000); await shot('07-v
 // ── versions + comparaison
 await tid('tab-versions').click(); await tid('version-name').fill('Version A'); await tid('version-save').click();
 await page.evaluate(() => window.__rds.store.getState().select(null));
-await tid('tab-lib').click(); await tid('lib-desk').click(); await page.waitForTimeout(200);
+await tid('tab-lib').click(); await tid('plib-mode-gen').click(); await tid('lib-desk').click(); await page.waitForTimeout(200);
 await tid('tab-versions').click(); await tid('version-compare').click(); await page.waitForTimeout(1200); await shot('08-comparaison');
 ok((await page.locator('.split').count()) === 1, 'Comparaison côte à côte affichée');
 await tid('version-compare').click(); const nBefore = (await S()).room.items.length;

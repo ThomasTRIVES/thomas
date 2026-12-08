@@ -4,6 +4,8 @@ import { viewApi } from '../three/viewApi';
 import type { Room } from '../model/types';
 import { useStore } from '../store/store';
 import { useTheme } from '../ui/theme';
+import { LIB_MIME, placeLibObject } from './library/util';
+import { useLibrary } from '../store/library';
 
 export function Viewport({ room, main = true, snap = 1 }: { room: Room; main?: boolean; snap?: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,5 +35,14 @@ export function Viewport({ room, main = true, snap = 1 }: { room: Room; main?: b
   useEffect(() => { if (main) eng.current?.setView(view); }, [view, main]);
   useEffect(() => { if (eng.current) eng.current.snap = snap; }, [snap]);
   useEffect(() => { eng.current?.setDark(theme === 'dark'); }, [theme]);
-  return <div className="cv" ref={ref} />;
+  return <div className="cv" ref={ref}
+    onDragOver={(e) => { if (main && e.dataTransfer.types.includes(LIB_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
+    onDrop={(e) => {
+      const lid = e.dataTransfer.getData(LIB_MIME); if (!lid || !eng.current) return; e.preventDefault();
+      const o = useLibrary.getState().objects.find((x) => x.id === lid); if (!o) return;
+      const t = eng.current.dropTarget(e.clientX, e.clientY);
+      if (o.mount === 'wall' && t.wall) placeLibObject(lid, { wall: t.wall.wall, u: t.wall.u, v: t.wall.v });
+      else if (o.mount !== 'wall' && t.floor) placeLibObject(lid, { x: Math.round(t.floor.x), z: Math.round(t.floor.z) });
+      else placeLibObject(lid);
+    }} />;
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const P: Record<string, string> = {
+  leaf: 'M5 19c0-9 6-14 15-15-1 9-6 15-15 15zM5 19l8-8', tv: 'M3 6h18v11H3zM8 21h8M12 17v4', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1', search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4', filter: 'M4 5h16l-6 8v6l-4-2v-4z', compare: 'M9 4v16M15 4v16M4 8h5M15 16h5M4 16h5M15 8h5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', heart: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', drag: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
   sun: 'M12 16a4 4 0 100-8 4 4 0 000 8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', moon: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', plus: 'M12 5v14M5 12h14', box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
   image: 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M9 9.5h.01', house: 'M3 12l9-9 9 9M5 10v10h14V10M10 20v-6h4v6', building: 'M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18',
@@ -41,8 +42,8 @@ export function Num({ label, value, onChange, min = -1e6, max = 1e6, step = 1, u
   );
   return label ? <label className="f">{label}{inner}</label> : inner;
 }
-export const Seg = <T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: React.ReactNode }[]; onChange: (v: T) => void }) => (
-  <div className="seg">{options.map((o) => <button key={o.v} className={o.v === value ? 'on' : ''} onClick={() => onChange(o.v)}>{o.label}</button>)}</div>
+export const Seg = <T extends string>({ value, options, onChange, tid }: { value: T; options: { v: T; label: React.ReactNode }[]; onChange: (v: T) => void; tid?: string }) => (
+  <div className="seg">{options.map((o) => <button key={o.v} className={o.v === value ? 'on' : ''} data-testid={tid ? tid + '-' + o.v : undefined} onClick={() => onChange(o.v)}>{o.label}</button>)}</div>
 );
 export const fmtDate = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export function Toast({ msg }: { msg: string | null }) { return msg ? <div className="toast" role="status">{msg}</div> : null; }

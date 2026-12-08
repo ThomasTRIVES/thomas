@@ -16,7 +16,7 @@ ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.inne
 await page.screenshot({ path: 'docs/screens/m2-editor.png' });
 await page.getByTestId('tab-photos').tap(); ok((await page.getByTestId('take-photo').count()) === 1 && (await page.locator('input[capture=environment]').count()) === 2, 'Boutons appareil photo présents (capture=environment)');
 await page.screenshot({ path: 'docs/screens/m3-photos.png' });
-await page.getByTestId('tab-lib').tap(); await page.getByTestId('lib-bed160').tap(); await page.waitForSelector('[data-testid=inspector]'); await page.waitForTimeout(500);
+await page.getByTestId('tab-lib').tap(); await page.getByTestId('plib-mode-gen').tap(); await page.getByTestId('lib-bed160').tap(); await page.waitForSelector('[data-testid=inspector]'); await page.waitForTimeout(500);
 await page.screenshot({ path: 'docs/screens/m4-inspecteur.png' }); ok(true, 'Ajout d\'un objet au toucher + inspecteur en feuille du bas');
 await page.waitForFunction(() => window.__rds.store.getState().saveState === 'saved');
 await ctx.setOffline(true); await page.reload(); await page.waitForSelector('[data-testid=new-project], [data-testid=viewport-canvas]', { timeout: 8000 }); ok(true, 'Rechargement hors-ligne OK');
