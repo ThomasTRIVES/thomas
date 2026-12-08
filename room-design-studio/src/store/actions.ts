@@ -55,27 +55,81 @@ export function resizePhoto(file: Blob, max = 700): Promise<string> {
 }
 
 // ── Bibliothèque personnelle → pièce ───────────────────────────────────────
-import { LIGHT_SHAPES, type LibMeta, type LibObject, sceneDims } from '../model/library';
+import { LIGHT_SHAPES, type LibMeta, type LibObject, kelvinToHex, sceneDims, subOf } from '../model/library';
+import { materialOf } from '../model/materials';
 import { roomWalls } from '../model/geometry';
+import type { Opening } from '../model/types';
+
+export const notify = (m: string) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('rds-toast', { detail: m })); };
+const num = (v?: string) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : undefined; };
 
 /** Crée l'objet de scène correspondant à une fiche (cotes réelles ; volume indicatif signalé si inconnues). */
 export function itemFromLibrary(o: LibObject, meta: LibMeta, room: Room): Item {
-  const dm = sceneDims(o, meta);
+  const dm = sceneDims(o, meta), sc = subOf(meta, o.sub);
   const it: Item = {
     id: uid('it'), type: o.shape, name: o.name || 'Objet', w: dm.w, d: dm.d, h: dm.h, x: room.width / 2, z: room.length / 2, y: 0, rotY: 0,
-    color: o.color, finish: o.finish, libId: o.id,
+    color: o.color, finish: o.finish ?? sc?.finish, libId: o.id.startsWith('gen-') ? undefined : o.id,
   };
+  if (o.material) it.finishMat = o.material;
   if (dm.indicative) it.dimsUnknown = true;
-  if (o.model3d) it.custom = { glbKey: o.model3d.blobId, format: o.model3d.format };
+  if (o.repr === 'simple') it.repr = 'simple';
+  else if (o.model3d && o.repr !== 'detaille') it.custom = { glbKey: o.model3d.blobId, format: o.model3d.format };
   if (o.shape === 'art-frame') { it.moulding = 2; it.color2 = '#d6c7b0'; it.d = Math.max(1, Math.min(it.d, 6)); }
-  if (LIGHT_SHAPES.has(o.shape)) it.light = { on: true, level: 1, color: '#ffd9a8' };
+  if (o.shape === 'jersey-frame') { it.moulding = 3; it.color2 = '#efeae0'; it.jersey = { kind: 'perso', index: room.items.filter((i) => i.jersey).length + 1 }; }
+  if (LIGHT_SHAPES.has(o.shape)) { const k = num(o.specs?.kelvin); it.light = { on: true, level: 1, color: k ? kelvinToHex(k) : '#ffd9a8' }; }
+  if (sc?.elev && o.mount === 'floor') it.y = Math.min(sc.elev, Math.max(0, room.height - it.h));
   if (o.mount === 'ceiling') it.y = Math.max(0, room.height - it.h);
-  if (o.mount === 'wall') { const w = roomWalls(room)[0]; it.mount = { wall: w.id, u: w.len / 2, v: Math.min(Math.max(it.h / 2 + 5, o.shape === 'curtain' ? room.height - 5 - it.h / 2 : 145), room.height - it.h / 2 - 1) }; }
+  if (o.mount === 'wall') { const w = roomWalls(room)[0]; it.mount = { wall: w.id, u: w.len / 2, v: Math.min(Math.max(it.h / 2 + 5, o.shape === 'curtain' ? room.height - 5 - it.h / 2 : o.shape === 'slab' && it.h < 15 ? it.h / 2 : 145), room.height - it.h / 2 - 1) }; }
   return it;
 }
 
-export function addFromLibrary(o: LibObject, meta: LibMeta, at?: { x: number; z: number } | { wall: string; u: number; v?: number }) {
+export type PlaceResult = { ok: true; kind: 'item' | 'opening' | 'surface'; id: string } | { ok: false; error: string };
+
+/** Porte / fenêtre de la bibliothèque → vraie ouverture dans un mur, si elle y tient. */
+export function openingFromLibrary(o: LibObject, room: Room, door: boolean, at?: { wall: string; u: number }): Opening | string {
+  const kind = door ? 'door' : 'window';
+  if (!o.w || !o.h) return `« ${o.name} » : renseigne la largeur et la hauteur de l'ouverture dans sa fiche avant de la poser (aucune cote n'est inventée).`;
+  const W = o.w, H = o.h;
+  const walls = roomWalls(room), allege = kind === 'door' ? 0 : num(o.specs?.allege) ?? (H >= 200 ? 0 : 90);
+  if (allege + H > room.height) return `« ${o.name} » (${H} cm de haut${allege ? ` + allège ${allege} cm` : ''}) ne tient pas sous le plafond (${room.height} cm).`;
+  const cand = at ? [walls.find((w) => w.id === at.wall)!].filter(Boolean) : walls;
+  for (const w of cand) {
+    if (w.len < W + 2) continue;
+    const taken = room.openings.filter((x) => x.wall === w.id && (x.kind === 'door' || x.kind === 'window')).map((x) => [x.u, x.u + x.w]);
+    const want = at ? at.u - W / 2 : (w.len - W) / 2;
+    const tries = [want, ...Array.from({ length: Math.ceil(w.len / 10) }, (_, i) => i * 10)];
+    for (const u0 of tries) {
+      const u = Math.round(Math.min(Math.max(1, u0), w.len - W - 1));
+      if (!taken.some(([a, b]) => u < b + 5 && u + W > a - 5)) return { id: uid('op'), kind, wall: w.id, u, v: allege, w: W, h: H, measured: o.dimSource === 'fabricant' || o.dimSource === 'manuel', libId: o.id, name: o.name };
+    }
+  }
+  return at ? `« ${o.name} » (${W} cm) ne tient pas sur ce mur à côté des ouvertures existantes.` : `« ${o.name} » (${W} cm) ne tient sur aucun mur libre de cette pièce.`;
+}
+
+export function addFromLibrary(o: LibObject, meta: LibMeta, at?: { x: number; z: number } | { wall: string; u: number; v?: number }, target?: { wall?: string }): PlaceResult {
   const st = useStore.getState(); const p = st.project!; const room = p.rooms.find((r) => r.id === p.activeRoomId)!;
+  const kind = subOf(meta, o.sub)?.kind ?? 'objet';
+  if (kind === 'porte' || kind === 'fenetre') {
+    const op = openingFromLibrary(o, room, kind === 'porte', at && 'wall' in at ? at : undefined);
+    if (typeof op === 'string') { notify(op); return { ok: false, error: op }; }
+    st.updateRoom(`Ajout : ${o.name}`, (r) => { r.openings.push(op); });
+    notify(`${kind === 'porte' ? 'Porte' : 'Fenêtre'} ajoutée sur le ${roomWalls(room).find((w) => w.id === op.wall)?.label ?? 'mur'} : ${op.w} × ${op.h} cm.`);
+    return { ok: true, kind: 'opening', id: op.id };
+  }
+  if (kind === 'sol' || kind === 'mur') {
+    const sc = subOf(meta, o.sub)!, mat = materialOf(o.materialId, meta.customMaterials);
+    if (kind === 'sol') st.updateRoom(`Sol : ${o.name}`, (r) => { r.floor = { material: mat?.floor ?? sc.surf ?? 'uni', color: o.color, libId: o.id, label: o.name }; });
+    else {
+      const wall = target?.wall ?? (at && 'wall' in at ? at.wall : undefined), fin = mat?.wall ?? sc.surf ?? 'peinture';
+      st.updateRoom(`Murs : ${o.name}`, (r) => {
+        r.wallFinish ??= {};
+        if (wall) { r.wallFinish[wall] = fin; r.wallColors[wall] = o.color; }
+        else { r.wallFinish = { '*': fin }; r.wallColors = { '*': o.color }; }
+      });
+    }
+    notify(`${o.name} appliqué ${kind === 'sol' ? 'au sol' : target?.wall || (at && 'wall' in at) ? 'au mur' : 'à tous les murs'} de « ${room.name} ».`);
+    return { ok: true, kind: 'surface', id: o.id };
+  }
   const it = itemFromLibrary(o, meta, room);
   if (at && 'wall' in at && it.mount) {
     const wl = roomWalls(room).find((w) => w.id === at.wall)?.len ?? 0;
@@ -84,8 +138,9 @@ export function addFromLibrary(o: LibObject, meta: LibMeta, at?: { x: number; z:
   }
   else if (at && 'x' in at && !it.mount) { it.x = at.x; it.z = at.z; }
   else if (!it.mount) { const s = findFreeSpot(room, it); it.x = s.x; it.z = s.z; }
+  if (!it.mount && it.y + it.h > room.height) notify(`Attention : « ${it.name} » (${Math.round(it.h)} cm) dépasse la hauteur sous plafond (${room.height} cm).`);
   st.updateRoom(`Ajout : ${it.name}`, (r) => { r.items.push(it); });
-  st.select(it.id); return it.id;
+  st.select(it.id); return { ok: true, kind: 'item', id: it.id };
 }
 
 /** Déplace un objet vers une autre pièce du projet (posé au centre / premier mur de la pièce cible). */

@@ -4,13 +4,14 @@ import { addFromCatalog } from '../store/actions';
 import { Icon, Modal, Seg } from './common';
 import { ensureLibrary, useLibrary } from '../store/library';
 import { allTops, dimsLabel, filterObjects, emptyFilter, type LibObject } from '../model/library';
-import { LIB_MIME, placeLibObject, useBlobUrl } from './library/util';
+import { LIB_MIME, placeLibObject } from './library/util';
+import { ObjVisual } from './library/Thumb';
 import { LibraryView } from './library/LibraryView';
 
 function Mini({ o }: { o: LibObject }) {
-  const url = useBlobUrl(o.photos[0]);
+  const { meta } = useLibrary();
   return <button className="lcard libmini" data-testid={'plib-' + o.id} draggable onDragStart={(e) => { e.dataTransfer.setData(LIB_MIME, o.id); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => placeLibObject(o.id)} title="Cliquer pour poser, ou glisser dans le plan / la 3D">
-    {url ? <img src={url} alt="" /> : <div className="sw" style={{ background: o.color }} />}<b>{o.name}</b><span className="mono">{dimsLabel(o)}</span>{o.dimSource === 'inconnu' && <span className="badge err">cotes inconnues</span>}</button>;
+    <ObjVisual o={o} meta={meta} /><b>{o.name}</b><span className="mono">{dimsLabel(o)}</span>{o.dimSource === 'inconnu' && <span className="badge err">cotes inconnues</span>}</button>;
 }
 
 export function LibraryPanel() {

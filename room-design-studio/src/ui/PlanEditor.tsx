@@ -1,7 +1,7 @@
 // Éditeur de plan 2D coté (SVG, unités = cm). Toute modification passe par le store : la 3D suit automatiquement.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PLAN_COLORS, useTheme } from './theme';
-import { LIB_MIME, placeLibObject } from './library/util';
+import { LIB_MIME, libLookup, placeLibObject } from './library/util';
 import { useLibrary } from '../store/library';
 import { useStore } from '../store/store';
 import { activeRoom } from '../model/defaults';
@@ -333,7 +333,7 @@ export function PlanEditor({ snap, initialTool }: { snap: number; initialTool?: 
         onDragOver={(e) => { if (e.dataTransfer.types.includes(LIB_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
         onDrop={(e) => {
           const lid = e.dataTransfer.getData(LIB_MIME); if (!lid) return; e.preventDefault();
-          const q = toCm(e), o = useLibrary.getState().objects.find((x) => x.id === lid); if (!o) return;
+          const q = toCm(e), o = libLookup(lid); if (!o) return;
           if (o.mount === 'wall') { // objet mural : mur le plus proche du point de dépôt
             let best: { id: string; u: number; d: number } | null = null;
             for (const w of walls) { const r = distToSegment(q.x, q.z, w.p0, w.p1); if (!best || r.d < best.d) best = { id: w.id, u: r.t * w.len, d: r.d }; }

@@ -6,7 +6,9 @@ import { area, isRectangular, perimeter, roomWalls, validateRoom, wallColor, wal
 import { setRect } from '../model/planOps';
 import { levelName } from '../model/house';
 import { OPENING_DEFAULT, OPENING_LABEL } from '../model/openings';
-import { FLOORS } from '../three/textures';
+import { FLOORS, WALL_FINISHES } from '../three/textures';
+import { allMaterials } from '../model/materials';
+import { useLibrary } from '../store/library';
 import { Icon, Num } from './common';
 
 const KIND = OPENING_LABEL, DEF = OPENING_DEFAULT;
@@ -18,6 +20,7 @@ const AMBIANCES = [
 ];
 
 export function RoomPanel() {
+  const mats = allMaterials(useLibrary((st) => st.meta.customMaterials));
   const p = useStore((s) => s.project)!; const room = activeRoom(p); const up = useStore((s) => s.updateRoom);
   const warn = validateRoom(room); const walls = roomWalls(room); const rect = isRectangular(room);
   const M = (k: 'width' | 'length' | 'height') => (
@@ -44,10 +47,17 @@ export function RoomPanel() {
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {walls.map((w) => <label key={w.id} className="f" style={{ alignItems: 'center' }}>{w.label.split(' ')[1]}<input type="color" data-testid={'wallcolor-' + w.id} value={wallColor(room, w.id)} onChange={(e) => up('Couleur mur', (r) => { r.wallColors[w.id] = e.target.value; }, { coalesce: 'wc' + w.id })} /></label>)}
           <label className="f" style={{ alignItems: 'center' }}>Plafond<input type="color" value={room.ceilingColor} onChange={(e) => up('Plafond', (r) => { r.ceilingColor = e.target.value; }, { coalesce: 'cc' })} /></label>
-          <button className="btn sm" onClick={() => up('Tous les murs', (r) => { r.wallColors = { '*': wallColor(r, r.outline[0].id) }; })}>Murs = A</button></div></div>
+          <button className="btn sm" onClick={() => up('Tous les murs', (r) => { r.wallColors = { '*': wallColor(r, r.outline[0].id) }; })}>Murs = A</button></div>
+        <div className="stack" style={{ gap: 6, marginTop: 8 }}>
+          <label className="f">Revêtement de tous les murs<select data-testid="wall-finish-all" value={room.wallFinish?.['*'] ?? 'peinture'} onChange={(e) => up('Revêtement murs', (r) => { r.wallFinish = { '*': e.target.value }; })}>{WALL_FINISHES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>{walls.map((w) => <label key={w.id} className="f small" style={{ minWidth: 110 }}>{w.label}<select data-testid={'wall-finish-' + w.id} value={room.wallFinish?.[w.id] ?? room.wallFinish?.['*'] ?? 'peinture'} onChange={(e) => up('Revêtement ' + w.label, (r) => { r.wallFinish = { ...(r.wallFinish ?? {}), [w.id]: e.target.value }; })}>{WALL_FINISHES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>)}</div>
+          <label className="f">Matériau des murs<select data-testid="wall-material" value="" onChange={(e) => { const m = mats.find((x) => x.id === e.target.value); if (m) up('Matériau murs : ' + m.label, (r) => { r.wallColors = { '*': m.color }; r.wallFinish = { '*': m.wall ?? 'peinture' }; }); }}><option value="">Appliquer un matériau…</option>{mats.filter((m) => m.uses.includes('mur')).map((m) => <option key={m.id} value={m.id}>{m.family} — {m.label}</option>)}</select></label>
+        </div></div>
       <div className="sect"><h3>Sol</h3>
         <div className="row"><select value={room.floor.material} data-testid="floor-material" onChange={(e) => { const f = FLOORS.find((x) => x.id === e.target.value)!; up('Sol', (r) => { r.floor = { material: f.id, color: f.color }; }); }}>{FLOORS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>
-          <input type="color" value={room.floor.color} onChange={(e) => up('Couleur sol', (r) => { r.floor.color = e.target.value; }, { coalesce: 'fc' })} /></div></div>
+          <input type="color" value={room.floor.color} onChange={(e) => up('Couleur sol', (r) => { r.floor.color = e.target.value; }, { coalesce: 'fc' })} /></div>
+        <label className="f" style={{ marginTop: 6 }}>Matériau du sol<select data-testid="floor-matlib" value="" onChange={(e) => { const m = mats.find((x) => x.id === e.target.value); if (m) up('Sol : ' + m.label, (r) => { r.floor = { material: m.floor ?? 'uni', color: m.color, label: m.label }; }); }}><option value="">Appliquer un matériau…</option>{mats.filter((m) => m.uses.includes('sol')).map((m) => <option key={m.id} value={m.id}>{m.family} — {m.label}</option>)}</select></label>
+        {room.floor.label && <div className="muted small" data-testid="floor-label">Revêtement : {room.floor.label}</div>}</div>
       <div className="sect"><h3>Portes, fenêtres, radiateurs, prises</h3>
         <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>{(Object.keys(KIND) as OpeningKind[]).map((k) => <button key={k} className="btn sm" data-testid={'add-' + k} onClick={() => up('Ajout ' + KIND[k], (r) => { const d = DEF[k], w0 = r.outline[0].id; r.openings.push({ id: uid('op'), kind: k, wall: w0, u: Math.max(0, (wallLength(r, w0) - d[2]) / 2), v: d[1], w: d[2], h: Math.min(d[3], r.height - 4), measured: false }); })}><Icon n="plus" />{KIND[k]}</button>)}</div>
         <div className="list">{room.openings.map((o) => <div key={o.id} className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>

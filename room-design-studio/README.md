@@ -1,4 +1,4 @@
-# ROOM DESIGN STUDIO — v0.3 (bibliothèque d'objets, assistant IKEA, plan 2D coté, 3D, visite immersive, maison, vidéo)
+# ROOM DESIGN STUDIO — v0.4 (bibliothèque universelle, assistant IKEA, plan 2D coté, 3D, visite immersive, maison, vidéo)
 
 Application web locale : on saisit les cotes réelles d'une pièce, on la voit en 3D, on place des meubles et des cadres 50 × 70, on enregistre, on compare des versions, on exporte.
 **Aucun compte, aucun abonnement** : tout tourne dans le navigateur, données dans IndexedDB. Seul l'import depuis un lien (et l'analyse IA facultative des photos) passe par la petite API `/api` du Worker Cloudflare, car un navigateur ne peut pas lire directement une page IKEA ou Amazon.
@@ -11,7 +11,7 @@ npm run dev          # http://127.0.0.1:5173
 # ou : npm run build && npm run preview
 npm test             # tests unitaires : murs, contour polygonal, migration (vitest)
 npm run build && npm run preview &   # puis :
-npm run e2e          # bout en bout dans Chromium (WebGL logiciel) : app, plan, maison, création, vidéo, thème, bibliothèque, assistant IKEA (réseau réel : catalogue et fiches IKEA)
+npm run e2e          # bout en bout dans Chromium (WebGL logiciel) : app, plan, maison, création, vidéo, thème, bibliothèque, bibliothèque universelle, assistant IKEA (réseau réel : catalogue et fiches IKEA)
 ```
 
 ## Nouveau en v0.3 : bibliothèque de mobilier, décoration et objets 3D
@@ -24,6 +24,16 @@ npm run e2e          # bout en bout dans Chromium (WebGL logiciel) : app, plan, 
 - **Recherche et filtres** (catégorie, largeur / profondeur / hauteur max, prix, couleur, matériau, style, marque, favoris, utilisés dans un projet) et **comparaison** côte à côte.
 - **Export / import JSON** de la bibliothèque avec photos et modèles 3D, pour passer d'un appareil à l'autre.
 - 8 **objets de démonstration** marqués « Démo » : ce ne sont pas des produits du commerce.
+
+## Nouveau en v0.4 : bibliothèque universelle
+- **11 catégories, 304 sous-catégories** : mobilier rangé par pièce (salon, salle à manger, chambre, bureau, entrée, salle de bain, cuisine), décoration, **collections personnelles** (maillots de handball, trophées…), plantes, tapis / textiles / revêtements, luminaires, électroménager et multimédia, portes / fenêtres / architecture, extérieur, garage et loisirs, objets du quotidien. La taxonomie est une donnée (`src/model/taxonomy.ts`) ; tu crées, renommes ou supprimes tes propres catégories dans l'application.
+- **Un visuel partout** : chaque sous-catégorie et chaque objet sans photo affiche une vignette 3D générée sur l'appareil (la forme réellement posée dans la scène).
+- **Modèle générique** par sous-catégorie, clairement marqué « Modèle générique » avec cotes « Indicatif » : à poser pour essayer, ou à transformer en fiche (« Créer ma fiche ») avec les vraies cotes. Aucun faux produit n'est ajouté.
+- **Fiche technique selon le type** : éclairage (W, K, source, orientation ; la lumière 3D prend la teinte de la température), plante (diamètre et hauteur du pot), literie, appareil, écran, revêtement, ouverture (allège), objet de collection…
+- **Architecture réelle** : une porte ou une fenêtre de la bibliothèque devient une vraie ouverture dans un mur, seulement si elle y tient. Un revêtement s'applique au sol ou aux murs (tous, ou celui sur lequel tu le déposes).
+- **Matériaux** : 45 matériaux (bois, métaux, pierres, béton, verre, céramique, tissus, cuir, rotin, bambou, plastiques, peintures) et les tiens, appliqués aux objets et aux surfaces (onglet Pièce).
+- **3 niveaux de représentation** affichés sur chaque carte : volume simple (léger), forme détaillée, modèle fidèle (fichier 3D importé).
+- **Organisation** : recherche par pièce, filtres min / max (largeur, profondeur, hauteur, diamètre), recherche dans les fiches techniques, objets récemment utilisés, liste d'achats avec total et export CSV.
 
 ## Assistant IKEA (onglet « IKEA » de l'éditeur)
 - **Questionnaire** : type de pièce, budget, style, couleurs, meubles voulus (lit et taille, chevets, commode, bureau, chaises…), passage à garder devant les meubles.
@@ -46,4 +56,4 @@ npm run e2e          # bout en bout dans Chromium (WebGL logiciel) : app, plan, 
 Tableau de bord · projets sauvegardés/renommés/dupliqués/supprimés · import de photos et vidéos (glisser-déposer, plusieurs à la fois, classement par angle, remplacement, suppression, guide) · pièce manuelle avec cotes « mesuré / estimé » · portes, fenêtres, radiateurs, prises · éditeur 3D (orbite, dessus, vue humaine, vue de chaque mur, murs en coupe) · 28 objets paramétriques aux cotes réelles modifiables en cm · déplacement/rotation à la souris et au clavier · contrôles de cohérence (hors pièce, chevauchement, porte, plafond) · module maillots (capacité d'un mur, grilles, perso/joueurs, emplacements futurs, photo par maillot) · versions + comparaison côte à côte · annuler/rétablir + historique · sauvegarde automatique · exports GLB, OBJ, STL, PNG, JPEG, projet `.rds.json` (+ import).
 
 ## Ce qui n'existe PAS encore (non simulé)
-Analyse IA des photos tant que la clé `ANTHROPIC_API_KEY` n'est pas ajoutée dans Cloudflare · import automatique depuis les sites qui bloquent les robots · reconnaissance automatique des murs sur un croquis et reconstruction 3D depuis les photos (demandent une IA externe, voir `docs/AUDIT_V2.md`) · assistant IA conversationnel qui modifie la scène · 3D de la maison entière, escaliers, terrain · plans techniques et export PDF/DXF coté · export .blend.
+Analyse IA des photos tant que la clé `ANTHROPIC_API_KEY` n'est pas ajoutée dans Cloudflare · import automatique depuis les sites qui bloquent les robots · reconnaissance automatique des murs sur un croquis et reconstruction 3D depuis les photos (demandent une IA externe, voir `docs/AUDIT_V2.md`) · assistant IA conversationnel qui modifie la scène · 3D de la maison entière sur plusieurs niveaux reliés, toiture, terrain · plans techniques et export PDF/DXF coté · export .blend.

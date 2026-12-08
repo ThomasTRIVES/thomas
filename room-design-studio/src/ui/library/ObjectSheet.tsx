@@ -1,14 +1,14 @@
 // Fiche technique d'un objet : consultation et modification de toutes les informations.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DIM_SOURCE, type DimSource, type LibObject, type Mount, type OwnStatus, SHAPES, STATUS_LABEL, allSubs, allTops, dimsLabel, nearestColorName, sceneDims, subOf, libId } from '../../model/library';
+import { DIM_SOURCE, type DimSource, type LibObject, type Mount, type OwnStatus, REPR_LABEL, ROOMS, SHAPES, SPEC_SETS, STATUS_LABEL, allSubs, allTops, dimsLabel, nearestColorName, reprOf, subOf, libId } from '../../model/library';
+import { MAT_FAMILIES, allMaterials, materialOf } from '../../model/materials';
+import { previewItem } from './Thumb';
 import { useLibrary, storeImage, usageMap } from '../../store/library';
 import { putBlob, delBlob } from '../../store/storage';
 import { Icon, Modal, fmtDate } from '../common';
 import { Preview3D } from './Preview3D';
 import { fmtPrice, useBlobUrl } from './util';
 import { modelFormat, parseModel } from '../../three/models';
-import type { Item } from '../../model/types';
-import { LIGHT_SHAPES } from '../../model/library';
 
 const numOrNull = (s: string) => { const v = parseFloat(s.replace(',', '.')); return isNaN(v) || v <= 0 ? null : v; };
 
@@ -24,11 +24,7 @@ function Thumb({ id, main, onMain, onDel }: { id: string; main: boolean; onMain:
     <div className="acts">{!main && <button className="btn sm" title="Photo principale" onClick={onMain}><Icon n="star" /></button>}<button className="btn sm danger" title="Retirer" onClick={onDel}><Icon n="x" /></button></div>{main && <span className="badge ok">Principale</span>}</div>;
 }
 
-export function sheetPreviewItem(o: LibObject, meta: ReturnType<typeof useLibrary.getState>['meta']): Item {
-  const d = sceneDims(o, meta);
-  return { id: 'preview', type: o.shape, name: o.name, w: d.w, d: d.d, h: d.h, x: 0, y: 0, z: 0, rotY: 0, color: o.color, finish: o.finish, dimsUnknown: d.indicative || undefined,
-    custom: o.model3d ? { glbKey: o.model3d.blobId, format: o.model3d.format } : undefined, moulding: o.shape === 'art-frame' ? 2 : undefined, color2: o.shape === 'art-frame' ? '#d6c7b0' : undefined, light: LIGHT_SHAPES.has(o.shape) ? { on: false, level: 1, color: '#ffd9a8' } : undefined };
-}
+export const sheetPreviewItem = previewItem;
 
 export function ObjectSheet({ initial, isNew, onClose, onPlace }: { initial: LibObject; isNew?: boolean; onClose: () => void; onPlace?: (o: LibObject) => void }) {
   const { meta, save, remove, setMeta } = useLibrary();
@@ -67,6 +63,9 @@ export function ObjectSheet({ initial, isNew, onClose, onPlace }: { initial: Lib
     await save(fixed); onClose();
   };
   const sub = subOf(meta, o.sub);
+  const spec = sub?.spec ? SPEC_SETS[sub.spec] : undefined, mats = allMaterials(meta.customMaterials);
+  const curMat = materialOf(o.materialId, meta.customMaterials), rooms = o.rooms?.length ? o.rooms : sub?.rooms ?? [];
+  const setSpec = (k: string, v: string) => up({ specs: { ...(o.specs ?? {}), [k]: v } });
 
   return <Modal onClose={onClose} wide>
     <div className="sheet" data-testid="object-sheet">
@@ -95,6 +94,12 @@ export function ObjectSheet({ initial, isNew, onClose, onPlace }: { initial: Lib
             <label className="f">Couleur 3D<input type="color" value={o.color} data-testid="sheet-color" onChange={(e) => up({ color: e.target.value, colorName: o.colorName || nearestColorName(e.target.value) })} /></label>
             <label className="f grow">Rendu<select value={o.finish ?? ''} onChange={(e) => up({ finish: e.target.value || undefined })}><option value="">Automatique</option>{['mat', 'bois', 'laque', 'metal', 'tissu', 'ceramique', 'verre'].map((f) => <option key={f}>{f}</option>)}</select></label>
           </div>
+          <label className="f">Matériau (bibliothèque de matériaux)<select value={o.materialId ?? ''} data-testid="sheet-matlib" onChange={(e) => { const m = materialOf(e.target.value, meta.customMaterials); up(m ? { materialId: m.id, material: m.label, color: m.color, colorName: nearestColorName(m.color), finish: m.finish } : { materialId: undefined }); }}>
+            <option value="">— Aucun —</option>{MAT_FAMILIES.map((f) => <optgroup key={f} label={f}>{mats.filter((m) => m.family === f).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</optgroup>)}
+            {mats.some((m) => m.custom) && <optgroup label="Mes matériaux">{mats.filter((m) => m.custom).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</optgroup>}</select></label>
+          <label className="f">Représentation 3D<select value={o.repr ?? ''} data-testid="sheet-repr" onChange={(e) => up({ repr: (e.target.value || undefined) as LibObject['repr'] })}>
+            <option value="">Automatique ({REPR_LABEL[reprOf({ model3d: o.model3d })].short})</option><option value="simple">{REPR_LABEL.simple.label}</option><option value="detaille">{REPR_LABEL.detaille.label}</option>{o.model3d && <option value="fidele">{REPR_LABEL.fidele.label}</option>}</select>
+            <span className="muted small" data-testid="sheet-repr-help">{REPR_LABEL[reprOf(o)].help}</span></label>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <button className="btn sm" onClick={() => modelRef.current?.click()} data-testid="sheet-model-btn"><Icon n="cube" />{o.model3d ? 'Remplacer le modèle 3D' : 'Importer un modèle 3D (.glb, .gltf, .obj)'}</button>
             {o.model3d && <button className="btn sm ghost" onClick={() => up({ model3d: undefined })}>Revenir à la forme simple</button>}
@@ -105,7 +110,7 @@ export function ObjectSheet({ initial, isNew, onClose, onPlace }: { initial: Lib
           <label className="f">Nom<input type="text" value={o.name} data-testid="sheet-name" onChange={(e) => up({ name: e.target.value })} placeholder="Ex. Bureau MICKE blanc" /></label>
           <div className="grid2">
             <label className="f">Catégorie<select value={o.cat} data-testid="sheet-cat" onChange={(e) => { const s = allSubs(meta).find((x) => x.cat === e.target.value); up({ cat: e.target.value, sub: s?.id ?? '', ...(s ? { shape: s.shape, mount: s.mount } : {}) }); }}>{tops.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
-            <label className="f">Sous-catégorie<select value={o.sub} data-testid="sheet-sub" onChange={(e) => { const s = subOf(meta, e.target.value); up({ sub: e.target.value, ...(s ? { shape: s.shape, mount: s.mount } : {}) }); }}>{subs.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}{!subs.length && <option value="">—</option>}</select></label>
+            <label className="f">Sous-catégorie<select value={o.sub} data-testid="sheet-sub" onChange={(e) => { const s = subOf(meta, e.target.value); up({ sub: e.target.value, ...(s ? { shape: s.shape, mount: s.mount, ...(s.finish && !o.finish ? { finish: s.finish } : {}) } : {}) }); }}>{[...new Set(subs.map((s) => s.group ?? ''))].map((g) => g ? <optgroup key={g} label={g}>{subs.filter((s) => s.group === g).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</optgroup> : subs.filter((s) => !s.group).map((s) => <option key={s.id} value={s.id}>{s.label}</option>))}{!subs.length && <option value="">—</option>}</select></label>
           </div>
           <div className="grid2">
             <label className="f">Marque<input type="text" value={o.brand} data-testid="sheet-brand" onChange={(e) => up({ brand: e.target.value })} /></label>
@@ -136,6 +141,13 @@ export function ObjectSheet({ initial, isNew, onClose, onPlace }: { initial: Lib
             <label className="f">Couleur<input type="text" value={o.colorName} onChange={(e) => up({ colorName: e.target.value })} /></label>
             <label className="f">Style<input type="text" value={o.style} data-testid="sheet-style" onChange={(e) => up({ style: e.target.value })} placeholder="Scandinave…" /></label>
           </div>
+          {sub?.kind === 'porte' || sub?.kind === 'fenetre' ? <div className="note small" data-testid="sheet-kind-note"><Icon n="door" /> Élément d'architecture : à la pose, il devient une vraie ouverture dans un mur (largeur × hauteur de la fiche{sub.kind === 'fenetre' ? ', allège de la fiche technique' : ''}), seulement s'il tient dans le mur.</div>
+            : sub?.kind === 'sol' || sub?.kind === 'mur' ? <div className="note small" data-testid="sheet-kind-note"><Icon n="layers" /> Revêtement : à la pose, il s'applique {sub.kind === 'sol' ? 'au sol de la pièce' : 'aux murs (ou au mur sur lequel tu le déposes)'}. Les cotes sont celles d'un élément (lame, carreau, rouleau…).</div> : null}
+          {spec && <div className="dimsbox" data-testid="sheet-specs"><b className="small">Fiche technique — {spec.label}</b>
+            <div className="grid2">{spec.fields.map((fd) => <label key={fd.k} className="f">{fd.label}{fd.unit ? ` (${fd.unit})` : ''}
+              {fd.type === 'select' ? <select value={o.specs?.[fd.k] ?? ''} data-testid={'spec-' + fd.k} onChange={(e) => setSpec(fd.k, e.target.value)}><option value="">—</option>{fd.options!.map((x) => <option key={x}>{x}</option>)}</select>
+                : <input type="text" inputMode={fd.type === 'num' ? 'decimal' : undefined} value={o.specs?.[fd.k] ?? ''} data-testid={'spec-' + fd.k} onChange={(e) => setSpec(fd.k, e.target.value)} placeholder="—" />}</label>)}</div></div>}
+          <div className="f">Pièces<div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>{ROOMS.map((r) => <button key={r.id} className={'chip' + (rooms.includes(r.id) ? ' on' : '')} data-testid={'sheet-room-' + r.id} onClick={() => up({ rooms: rooms.includes(r.id) ? rooms.filter((x) => x !== r.id) : [...rooms, r.id] })}>{r.label}</button>)}</div></div>
           {o.description && <label className="f">Description<textarea rows={3} value={o.description} onChange={(e) => up({ description: e.target.value })} /></label>}
           <label className="f">Notes personnelles<textarea rows={2} value={o.notes} data-testid="sheet-notes" onChange={(e) => up({ notes: e.target.value })} /></label>
           <div className="grid2">

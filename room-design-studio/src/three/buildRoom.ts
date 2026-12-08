@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Opening, Room, WallId } from '../model/types';
 import { interiorAngle, placement, roomWalls, wallColor, type Wall } from '../model/geometry';
 import { buildItem, type BuildCtx } from './furniture';
-import { floorTexture } from './textures';
+import { floorTexture, wallTexture } from './textures';
 
 const m = (cmv: number) => cmv / 100;
 
@@ -59,7 +59,8 @@ function wallGroup(room: Room, w: Wall, convexStart: boolean, convexEnd: boolean
   }
   const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false });
   geo.translate(0, 0, -T);
-  const material = mat(wallColor(room, w.id), 0.95); material.shadowSide = THREE.DoubleSide;
+  const fin = room.wallFinish?.[w.id] ?? room.wallFinish?.['*'] ?? '', wt = wallTexture(fin, wallColor(room, w.id));
+  const material = mat(wt ? '#ffffff' : wallColor(room, w.id), fin === 'carrelage' ? 0.35 : 0.95, wt ? { map: wt } : {}); material.shadowSide = THREE.DoubleSide;
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true; mesh.castShadow = true; mesh.userData.wall = w.id; mesh.name = w.label;
   const g = new THREE.Group(); g.add(mesh);
@@ -74,7 +75,7 @@ export function buildRoom(room: Room, ctx: BuildCtx): BuiltRoom {
   const H = m(room.height);
   const tex = floorTexture(room.floor.material, room.floor.color, 100, 100);
   const floorShape = new THREE.Shape(room.outline.map((p) => new THREE.Vector2(m(p.x), -m(p.z))));
-  const floor = new THREE.Mesh(new THREE.ShapeGeometry(floorShape), new THREE.MeshStandardMaterial({ color: tex ? '#ffffff' : room.floor.color, map: tex, roughness: room.floor.material === 'carrelage' ? 0.3 : 0.75 }));
+  const floor = new THREE.Mesh(new THREE.ShapeGeometry(floorShape), new THREE.MeshStandardMaterial({ color: tex ? '#ffffff' : room.floor.color, map: tex, roughness: room.floor.material === 'carrelage' ? 0.3 : room.floor.material === 'vinyle' ? 0.55 : 0.75 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.name = 'Sol'; group.add(floor);
   const ceilShape = new THREE.Shape(room.outline.map((p) => new THREE.Vector2(m(p.x), m(p.z))));
   const cm = mat(room.ceilingColor, 1); cm.shadowSide = THREE.DoubleSide;

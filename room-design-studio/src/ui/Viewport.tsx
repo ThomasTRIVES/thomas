@@ -4,7 +4,7 @@ import { viewApi } from '../three/viewApi';
 import type { Room } from '../model/types';
 import { useStore } from '../store/store';
 import { useTheme } from '../ui/theme';
-import { LIB_MIME, placeLibObject } from './library/util';
+import { LIB_MIME, libLookup, placeLibObject } from './library/util';
 import { useLibrary } from '../store/library';
 
 export function Viewport({ room, main = true, snap = 1 }: { room: Room; main?: boolean; snap?: number }) {
@@ -39,7 +39,7 @@ export function Viewport({ room, main = true, snap = 1 }: { room: Room; main?: b
     onDragOver={(e) => { if (main && e.dataTransfer.types.includes(LIB_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
     onDrop={(e) => {
       const lid = e.dataTransfer.getData(LIB_MIME); if (!lid || !eng.current) return; e.preventDefault();
-      const o = useLibrary.getState().objects.find((x) => x.id === lid); if (!o) return;
+      const o = libLookup(lid); if (!o) return;
       const t = eng.current.dropTarget(e.clientX, e.clientY);
       if (o.mount === 'wall' && t.wall) placeLibObject(lid, { wall: t.wall.wall, u: t.wall.u, v: t.wall.v });
       else if (o.mount !== 'wall' && t.floor) placeLibObject(lid, { x: Math.round(t.floor.x), z: Math.round(t.floor.z) });

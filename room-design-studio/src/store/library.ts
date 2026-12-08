@@ -1,7 +1,7 @@
 // Bibliothèque personnelle : état + persistance IndexedDB (indépendante des projets).
 import { create } from 'zustand';
 import { get, set, del, keys, getMany } from 'idb-keyval';
-import { type LibExport, type LibMeta, type LibObject, demoObjects, emptyMeta, isLibExport, libId } from '../model/library';
+import { type LibExport, type LibMeta, type LibObject, demoObjects, emptyMeta, isLibExport, libId, migrateObject } from '../model/library';
 import { delBlob, getBlob, listProjects, putBlob } from './storage';
 
 const OK = 'lib:obj:', MK = 'lib:meta';
@@ -9,7 +9,7 @@ const OK = 'lib:obj:', MK = 'lib:meta';
 interface LibState {
   loaded: boolean; objects: LibObject[]; meta: LibMeta;
   load: () => Promise<void>;
-  save: (o: LibObject) => Promise<void>;
+  save: (o: LibObject, keepDate?: boolean) => Promise<void>;
   remove: (id: string) => Promise<void>;
   setMeta: (fn: (m: LibMeta) => LibMeta) => Promise<void>;
 }
@@ -25,13 +25,16 @@ export const useLibrary = create<LibState>((setS, getS) => ({
       for (const o of demos) await set(OK + o.id, o);
       objects = [...objects, ...demos]; meta = { ...meta, seeded: true }; await set(MK, meta);
     }
-    setS({ loaded: true, objects: objects.sort((a, b) => b.updatedAt - a.updatedAt), meta });
+    // taxonomie réorganisée (v0.4) : chaque objet suit la catégorie principale de sa sous-catégorie
+    const fixed: LibObject[] = [];
+    for (const o of objects) { const m = migrateObject(o, meta); if (m !== o) await set(OK + m.id, m); fixed.push(m); }
+    setS({ loaded: true, objects: fixed.sort((a, b) => b.updatedAt - a.updatedAt), meta });
   },
-  save: async (o0) => {
-    const o = { ...o0, updatedAt: Date.now() };
+  save: async (o0, keepDate) => {
+    const o = keepDate ? o0 : { ...o0, updatedAt: Date.now() };
     await set(OK + o.id, o);
-    const rest = getS().objects.filter((x) => x.id !== o.id);
-    setS({ objects: [o, ...rest] });
+    const cur = getS().objects, i = cur.findIndex((x) => x.id === o.id);
+    setS({ objects: keepDate && i >= 0 ? cur.map((x) => (x.id === o.id ? o : x)) : [o, ...cur.filter((x) => x.id !== o.id)] });
   },
   remove: async (id) => {
     const o = getS().objects.find((x) => x.id === id);
@@ -102,8 +105,10 @@ export async function importLibrary(file: Blob): Promise<{ added: number; update
     customTops: [...m.customTops, ...(data as LibExport).meta.customTops.filter((t) => !m.customTops.some((x) => x.id === t.id))],
     customSubs: [...m.customSubs, ...(data as LibExport).meta.customSubs.filter((t) => !m.customSubs.some((x) => x.id === t.id))],
     lists: [...new Set([...m.lists, ...(data as LibExport).meta.lists])],
+    customMaterials: [...(m.customMaterials ?? []), ...((data as LibExport).meta.customMaterials ?? []).filter((t) => !(m.customMaterials ?? []).some((x) => x.id === t.id))],
   }));
   const ks = (await keys()).filter((k) => typeof k === 'string' && k.startsWith(OK));
-  useLibrary.setState({ objects: ((await getMany(ks)) as LibObject[]).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt) });
+  const meta = useLibrary.getState().meta;
+  useLibrary.setState({ objects: ((await getMany(ks)) as LibObject[]).filter(Boolean).map((o) => migrateObject(o, meta)).sort((a, b) => b.updatedAt - a.updatedAt) });
   return { added, updated, skipped };
 }

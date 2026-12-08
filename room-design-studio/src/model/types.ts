@@ -16,6 +16,7 @@ export interface Opening {
   v: number;   // cm depuis le sol jusqu'au bas
   w: number; h: number;
   measured: boolean; // true = cote relevée par l'utilisateur
+  libId?: string; name?: string; // porte / fenêtre issue de la bibliothèque
 }
 
 export interface JerseyMeta { kind: 'perso' | 'joueur' | 'futur'; index: number; photo?: string }
@@ -35,9 +36,10 @@ export interface Item {
   libId?: string;                        // objet issu de la bibliothèque personnelle
   dimsUnknown?: boolean;                 // cotes inconnues : volume indicatif affiché en transparence
   finishMat?: string;                    // matériau libre (texte) repris de la fiche
+  repr?: 'simple';                       // niveau 1 : volume simple aux cotes (léger)
 }
 
-export interface FloorSpec { material: string; color: string }
+export interface FloorSpec { material: string; color: string; libId?: string; label?: string }
 export interface Room {
   id: string; name: string; level: number;
   width: number; length: number; height: number;       // cm — width/length = emprise (boîte englobante) du contour
@@ -47,6 +49,8 @@ export interface Room {
   wallThickness: number;                                 // cm
   measuredWalls?: Record<WallId, boolean>;               // longueur de mur relevée par l'utilisateur
   wallColors: Record<WallId, string>;
+  /** Revêtement mural par mur ('*' = tous) : texture de WALL_FINISHES. */
+  wallFinish?: Record<WallId, string>;
   underlay?: Underlay;
   /** Position de la pièce dans le plan de la maison (cm) — coin (0,0) de son contour. */
   pos?: { x: number; z: number };

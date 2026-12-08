@@ -1,7 +1,7 @@
 /* Service worker : l'app fonctionne hors-ligne après la première visite.
    Stratégie : navigation → réseau puis cache ; fichiers statiques → cache puis réseau (mis à jour en arrière-plan) ;
    API (/api/ : catalogue, prix, fiches produit) → toujours le réseau, jamais de cache (pas de prix périmé). */
-const V = 'rds-v5';
+const V = 'rds-v6';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(['./', 'manifest.webmanifest', 'icons/icon-192.png']).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

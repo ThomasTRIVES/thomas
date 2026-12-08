@@ -14,7 +14,9 @@ export const DIM_SOURCE: Record<DimSource, { label: string; short: string; cls: 
   inconnu: { label: 'Dimensions inconnues', short: 'Inconnues', cls: 'err' },
 };
 
-export type Mount = 'floor' | 'wall' | 'ceiling';
+import { type Mount, type SubCat, type TopCat, ROOMS, SUB_CATS, TOP_CATS } from './taxonomy';
+import { SHAPES_2_LABELS } from '../three/shapes2';
+export { type Mount, type SubCat, type TopCat, type SubKind, ROOMS, SUB_CATS, TOP_CATS, SPEC_SETS, kelvinToHex } from './taxonomy';
 export type OwnStatus = '' | 'possede' | 'a-acheter' | 'inspiration' | 'repere';
 export const STATUS_LABEL: Record<OwnStatus, string> = { '': 'Non classé', possede: 'Je le possède', 'a-acheter': 'À acheter', inspiration: 'Inspiration déco', repere: 'Repéré sur Internet' };
 export type ModelFormat = 'glb' | 'gltf' | 'obj';
@@ -39,72 +41,25 @@ export interface LibObject {
   model3d?: { blobId: string; name: string; format: ModelFormat };
   origin: 'manuel' | 'photo' | 'lien' | 'demo' | 'import';
   demo?: boolean;
+  specs?: Record<string, string>;           // fiche technique propre au type (puissance, K, diamètre du pot…)
+  repr?: Repr;                              // niveau de représentation 3D choisi (défaut : automatique)
+  rooms?: string[];                         // pièces où l'objet peut aller (défaut : celles de sa sous-catégorie)
+  materialId?: string;                      // matériau de la bibliothèque de matériaux
+  lastUsedAt?: number;                      // dernière pose dans un projet (historique)
 }
-
-export interface SubCat { id: string; label: string; cat: string; shape: string; mount: Mount; round?: boolean; typical: [number, number, number]; color: string; custom?: boolean }
-export interface TopCat { id: string; label: string; icon: string; custom?: boolean }
-
-export const TOP_CATS: TopCat[] = [
-  { id: 'mobilier', label: 'Mobilier', icon: 'sofa' },
-  { id: 'deco', label: 'Décoration', icon: 'frame' },
-  { id: 'plantes', label: 'Plantes et végétation', icon: 'leaf' },
-  { id: 'textiles', label: 'Textiles', icon: 'layers' },
-  { id: 'equipements', label: 'Équipements', icon: 'tv' },
-  { id: 'exterieur', label: 'Extérieur', icon: 'sun' },
-];
-
-const S = (cat: string, id: string, label: string, shape: string, typical: [number, number, number], color: string, mount: Mount = 'floor', round = false): SubCat => ({ id, label, cat, shape, mount, round, typical, color });
-// `typical` ne sert QUE de volume indicatif quand l'objet n'a pas de cotes (affiché comme tel).
-export const SUB_CATS: SubCat[] = [
-  S('mobilier', 'bureaux', 'Bureaux', 'desk', [120, 60, 75], '#c9a97c'),
-  S('mobilier', 'tables-manger', 'Tables à manger', 'table', [160, 90, 75], '#c9a97c'),
-  S('mobilier', 'tables-basses', 'Tables basses', 'coffeetable', [100, 55, 40], '#2b2b2d'),
-  S('mobilier', 'chevets', 'Tables de chevet', 'dresser', [40, 35, 45], '#c9a97c'),
-  S('mobilier', 'chaises', 'Chaises', 'chair', [45, 50, 85], '#2b2b2d'),
-  S('mobilier', 'fauteuils', 'Fauteuils', 'armchair', [80, 80, 80], '#8f8a80'),
-  S('mobilier', 'canapes', 'Canapés', 'sofa', [200, 90, 80], '#8f8a80'),
-  S('mobilier', 'lits', 'Lits', 'bed', [160, 200, 95], '#d8cfc0'),
-  S('mobilier', 'commodes', 'Commodes', 'dresser', [100, 45, 85], '#e9e4da'),
-  S('mobilier', 'armoires', 'Armoires', 'wardrobe', [100, 55, 200], '#e9e4da'),
-  S('mobilier', 'bibliotheques', 'Bibliothèques', 'shelf', [80, 30, 180], '#e9e4da'),
-  S('mobilier', 'etageres', 'Étagères', 'wallshelf', [80, 20, 4], '#c9a97c', 'wall'),
-  S('mobilier', 'meubles-tv', 'Meubles TV', 'tvstand', [160, 40, 50], '#e9e4da'),
-  S('mobilier', 'rangements', 'Rangements', 'cubeshelf', [80, 40, 80], '#e9e4da'),
-  S('deco', 'cadres', 'Cadres', 'art-frame', [50, 3, 70], '#1c1c1e', 'wall'),
-  S('deco', 'tableaux', 'Tableaux', 'canvas', [60, 3, 80], '#d6c7b0', 'wall'),
-  S('deco', 'miroirs', 'Miroirs', 'mirror', [60, 3, 160], '#2b2b2d', 'wall'),
-  S('deco', 'luminaires', 'Luminaires', 'floorlamp', [35, 35, 165], '#2b2b2d'),
-  S('deco', 'lampes', 'Lampes', 'bedlamp', [25, 25, 40], '#2b2b2d', 'floor', true),
-  S('deco', 'suspensions', 'Suspensions', 'pendant', [40, 40, 30], '#2b2b2d', 'ceiling', true),
-  S('deco', 'bougies', 'Bougies', 'candle', [8, 8, 12], '#efe7da', 'floor', true),
-  S('deco', 'vases', 'Vases', 'vase', [18, 18, 30], '#c4572b', 'floor', true),
-  S('deco', 'sculptures', 'Sculptures', 'sculpture', [20, 20, 40], '#b89f7e'),
-  S('deco', 'objets-deco', 'Objets décoratifs', 'decor', [20, 15, 15], '#b89f7e'),
-  S('plantes', 'interieur', "Plantes d'intérieur", 'plant', [45, 45, 90], '#4f6b4a', 'floor', true),
-  S('plantes', 'grandes', 'Grandes plantes', 'plant', [60, 60, 160], '#4f6b4a', 'floor', true),
-  S('plantes', 'petites', 'Petites plantes', 'smallplant', [20, 20, 30], '#5e7f57', 'floor', true),
-  S('plantes', 'suspendues', 'Plantes suspendues', 'hangingplant', [30, 30, 60], '#5e7f57', 'ceiling', true),
-  S('plantes', 'cactus', 'Cactus et succulentes', 'cactus', [15, 15, 30], '#6d8a5b', 'floor', true),
-  S('plantes', 'arbres', 'Arbres décoratifs', 'tree', [80, 80, 200], '#4f6b4a', 'floor', true),
-  S('plantes', 'jardinieres', 'Jardinières', 'planter', [80, 25, 25], '#8a7a66'),
-  S('plantes', 'pots', 'Pots de fleurs', 'pot', [30, 30, 30], '#b5651d', 'floor', true),
-  S('textiles', 'tapis', 'Tapis', 'rug', [200, 140, 1], '#b8a98f'),
-  S('textiles', 'rideaux', 'Rideaux', 'curtain', [140, 6, 250], '#efe7da', 'wall'),
-  S('textiles', 'coussins', 'Coussins', 'cushion', [45, 15, 45], '#c9b49a'),
-  S('textiles', 'plaids', 'Plaids', 'plaid', [130, 40, 8], '#a89277'),
-  S('textiles', 'linge-lit', 'Linge de lit', 'bedding', [220, 240, 5], '#f4f1ea'),
-  S('equipements', 'televisions', 'Télévisions', 'tv', [123, 7, 71], '#111111', 'wall'),
-  S('equipements', 'ordinateurs', 'Ordinateurs', 'computer', [20, 45, 45], '#2b2b2d'),
-  S('equipements', 'ecrans', 'Écrans', 'monitor', [61, 20, 45], '#111111'),
-  S('equipements', 'audio', 'Équipements audio', 'speaker', [20, 25, 35], '#2b2b2d'),
-  S('equipements', 'electromenager', 'Électroménager', 'appliance', [60, 65, 85], '#e9e9e9'),
-  S('exterieur', 'mobilier-jardin', 'Mobilier de jardin', 'sofa', [180, 80, 75], '#8a7a66'),
-  S('exterieur', 'tables-ext', 'Tables extérieures', 'table', [160, 90, 74], '#8a7a66'),
-  S('exterieur', 'chaises-ext', 'Chaises extérieures', 'chair', [55, 55, 85], '#8a7a66'),
-  S('exterieur', 'parasols', 'Parasols', 'parasol', [300, 300, 250], '#efe7da', 'floor', true),
-  S('exterieur', 'plantes-ext', 'Plantes extérieures', 'tree', [80, 80, 150], '#4f6b4a', 'floor', true),
-  S('exterieur', 'eclairage-ext', 'Éclairage extérieur', 'bollard', [15, 15, 60], '#2b2b2d', 'floor', true),
-];
+/** Niveaux de représentation 3D. */
+export type Repr = 'simple' | 'detaille' | 'fidele';
+export const REPR_LABEL: Record<Repr, { label: string; short: string; help: string }> = {
+  simple: { label: 'Niveau 1 — volume simple', short: 'Volume', help: 'Boîte aux cotes exactes, très légère : idéale pour vérifier l’encombrement.' },
+  detaille: { label: 'Niveau 2 — forme détaillée', short: 'Détaillé', help: 'Forme géométrique du type d’objet aux cotes de la fiche, avec matériau et couleur. Ce n’est pas une reproduction exacte du produit.' },
+  fidele: { label: 'Niveau 3 — modèle fidèle', short: 'Fidèle', help: 'Modèle 3D du produit réel (fichier .glb/.gltf/.obj importé), mis aux cotes de la fiche.' },
+};
+/** Niveau effectivement affiché pour un objet. */
+export function reprOf(o: Pick<LibObject, 'repr' | 'model3d'>): Repr {
+  if (o.repr === 'simple') return 'simple';
+  if (o.model3d && o.repr !== 'detaille') return 'fidele';
+  return 'detaille';
+}
 
 /** Formes 3D disponibles (représentations géométriques, pas des reproductions exactes). */
 export const SHAPES: { id: string; label: string }[] = [
@@ -116,16 +71,27 @@ export const SHAPES: { id: string; label: string }[] = [
   ['plant', 'Plante en pot'], ['smallplant', 'Petite plante'], ['hangingplant', 'Plante suspendue'], ['cactus', 'Cactus'], ['tree', 'Arbre / grande plante'], ['planter', 'Jardinière'], ['pot', 'Pot'],
   ['rug', 'Tapis'], ['curtain', 'Rideau'], ['cushion', 'Coussin'], ['plaid', 'Plaid'], ['bedding', 'Linge de lit'],
   ['tv', 'Télévision'], ['monitor', 'Écran'], ['computer', 'Ordinateur'], ['speaker', 'Enceinte'], ['appliance', 'Électroménager'],
-  ['parasol', 'Parasol'], ['bollard', 'Borne lumineuse'],
+  ['parasol', 'Parasol'], ['bollard', 'Borne lumineuse'], ['rail', 'Rail de spots'], ['jersey-frame', 'Cadre maillot'],
+  ...SHAPES_2_LABELS,
 ].map(([id, label]) => ({ id, label }));
-export const LIGHT_SHAPES = new Set(['floorlamp', 'bedlamp', 'pendant', 'sconce', 'bollard', 'rail']);
+export const LIGHT_SHAPES = new Set(['floorlamp', 'bedlamp', 'pendant', 'sconce', 'bollard', 'rail', 'chandelier', 'ceilinglight', 'spot', 'desklamp', 'ledstrip', 'stringlights', 'lantern']);
 
-export interface LibMeta { customTops: TopCat[]; customSubs: SubCat[]; lists: string[]; seeded: boolean }
+export interface LibMeta { customTops: TopCat[]; customSubs: SubCat[]; lists: string[]; seeded: boolean; customMaterials?: Material[]; renamed?: Record<string, string> }
+import type { Material } from './materials';
 export const DEFAULT_LISTS = ['Chambre', 'Salon', 'Future maison', 'À acheter'];
 export const emptyMeta = (): LibMeta => ({ customTops: [], customSubs: [], lists: [...DEFAULT_LISTS], seeded: false });
 
-export const allTops = (m: LibMeta) => [...TOP_CATS, ...m.customTops];
-export const allSubs = (m: LibMeta) => [...SUB_CATS, ...m.customSubs];
+const lbl = <T extends { id: string; label: string }>(m: LibMeta, x: T): T => (m.renamed?.[x.id] ? { ...x, label: m.renamed[x.id] } : x);
+export const allTops = (m: LibMeta) => [...TOP_CATS, ...m.customTops].map((t) => lbl(m, t));
+export const allSubs = (m: LibMeta) => [...SUB_CATS, ...m.customSubs].map((s) => lbl(m, s));
+/** Pièces d'un objet (les siennes, sinon celles de sa sous-catégorie). */
+export const roomsOf = (o: LibObject, m: LibMeta) => (o.rooms?.length ? o.rooms : subOf(m, o.sub)?.rooms ?? []);
+export const roomLabel = (id: string) => ROOMS.find((r) => r.id === id)?.label ?? id;
+/** Remet chaque objet dans la catégorie principale de sa sous-catégorie (après réorganisation de la taxonomie). */
+export function migrateObject(o: LibObject, m: LibMeta): LibObject {
+  const s = subOf(m, o.sub);
+  return s && s.cat !== o.cat ? { ...o, cat: s.cat } : o;
+}
 export const subOf = (m: LibMeta, id: string) => allSubs(m).find((s) => s.id === id);
 export const topOf = (m: LibMeta, id: string) => allTops(m).find((t) => t.id === id);
 
@@ -142,6 +108,21 @@ export function newObject(meta: LibMeta, sub = 'bureaux', patch: Partial<LibObje
     description: '', notes: '', addedAt: now, updatedAt: now, favorite: false, status: '', lists: [], shape: s.shape, mount: s.mount, origin: 'manuel', ...patch,
   };
 }
+
+/**
+ * Modèle générique d'une sous-catégorie : un volume aux cotes standard INDICATIVES (clairement
+ * signalées « estimées »), pour voir et poser un type d'objet avant d'avoir le produit réel.
+ * Il n'est pas enregistré dans la bibliothèque tant que l'utilisateur n'en fait pas sa fiche.
+ */
+export function genericObject(meta: LibMeta, sub: string): LibObject {
+  const s = subOf(meta, sub) ?? SUB_CATS[0]; const [w, d, h] = s.typical;
+  return newObject(meta, s.id, {
+    id: 'gen-' + s.id, name: s.label + ' — modèle générique', addedAt: 0, updatedAt: 0,
+    ...(s.round && Math.abs(w - d) < 1 ? { diameter: w, h } : { w, d, h }), dimSource: 'estime', finish: s.finish,
+    dimNote: 'Cotes standard indicatives de la catégorie (pas un produit réel) : remplace-les par les cotes mesurées ou celles du fabricant.',
+  });
+}
+export const isGeneric = (o: Pick<LibObject, 'id'>) => o.id.startsWith('gen-');
 
 /** L'objet a-t-il des cotes exploitables pour la 3D ? */
 export function hasDims(o: Pick<LibObject, 'w' | 'd' | 'h' | 'diameter'>) {
@@ -196,7 +177,7 @@ export const COLOR_FAMILIES = ['Blanc / crème', 'Beige / bois clair', 'Gris', '
 
 // ── Recherche / filtres ────────────────────────────────────────────────────
 export interface LibFilter {
-  q: string; cat: string; sub: string; maxW?: number; maxD?: number; maxH?: number; minPrice?: number; maxPrice?: number;
+  q: string; cat: string; sub: string; maxW?: number; maxD?: number; maxH?: number; minW?: number; minD?: number; minH?: number; minDiam?: number; maxDiam?: number; minPrice?: number; maxPrice?: number; room?: string; recent?: boolean;
   color: string; material: string; style: string; brand: string; favorites: boolean; used: boolean; status: OwnStatus | 'all'; list: string; dims: DimSource | 'all';
 }
 export const emptyFilter = (): LibFilter => ({ q: '', cat: 'all', sub: 'all', color: '', material: '', style: '', brand: '', favorites: false, used: false, status: 'all', list: '', dims: 'all' });
@@ -208,13 +189,21 @@ export function filterObjects(list: LibObject[], f: LibFilter, meta: LibMeta, us
     if (f.cat !== 'all' && o.cat !== f.cat) return false;
     if (f.sub !== 'all' && o.sub !== f.sub) return false;
     if (words.length) {
-      const hay = norm([o.name, o.brand, o.model, o.material, o.colorName, o.style, o.description, o.notes, subOf(meta, o.sub)?.label ?? '', topOf(meta, o.cat)?.label ?? '', o.lists.join(' ')].join(' '));
+      const sc = subOf(meta, o.sub);
+      const hay = norm([o.name, o.brand, o.model, o.material, o.colorName, o.style, o.description, o.notes, sc?.label ?? '', sc?.group ?? '', topOf(meta, o.cat)?.label ?? '', o.lists.join(' '), roomsOf(o, meta).map(roomLabel).join(' '), Object.values(o.specs ?? {}).join(' ')].join(' '));
       if (!words.every((w) => hay.includes(w))) return false;
     }
     const w = o.w ?? o.diameter, d = o.d ?? o.diameter;
     if (f.maxW != null && (w == null || w > f.maxW)) return false;
     if (f.maxD != null && (d == null || d > f.maxD)) return false;
     if (f.maxH != null && (o.h == null || o.h > f.maxH)) return false;
+    if (f.minW != null && (w == null || w < f.minW)) return false;
+    if (f.minD != null && (d == null || d < f.minD)) return false;
+    if (f.minH != null && (o.h == null || o.h < f.minH)) return false;
+    if (f.minDiam != null && (o.diameter == null || o.diameter < f.minDiam)) return false;
+    if (f.maxDiam != null && (o.diameter == null || o.diameter > f.maxDiam)) return false;
+    if (f.room && !roomsOf(o, meta).includes(f.room)) return false;
+    if (f.recent && !o.lastUsedAt) return false;
     if (f.minPrice != null && (o.price == null || o.price < f.minPrice)) return false;
     if (f.maxPrice != null && (o.price == null || o.price > f.maxPrice)) return false;
     if (f.color && colorFamily(o.color) !== f.color) return false;

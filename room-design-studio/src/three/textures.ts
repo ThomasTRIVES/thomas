@@ -20,14 +20,46 @@ export const FLOORS: { id: string; label: string; color: string }[] = [
   { id: 'beton', label: 'Béton ciré', color: '#a9a49b' },
   { id: 'carrelage', label: 'Carrelage', color: '#d8d3c8' },
   { id: 'moquette', label: 'Moquette', color: '#b9b2a4' },
+  { id: 'vinyle', label: 'Vinyle / LVT', color: '#b89f7e' },
+  { id: 'tomette', label: 'Tomettes / carreaux de ciment', color: '#a4462a' },
   { id: 'uni', label: 'Peinture / uni', color: '#e9e4da' },
 ];
+/** Revêtements muraux (texture appliquée sur la face des murs ; 1 motif = 1 m). */
+export const WALL_FINISHES: { id: string; label: string }[] = [
+  { id: 'peinture', label: 'Peinture (uni)' }, { id: 'enduit', label: 'Enduit' }, { id: 'papier', label: 'Papier peint (rayures)' }, { id: 'lambris', label: 'Lambris' },
+  { id: 'panneaux', label: 'Panneaux / moulures' }, { id: 'acoustique', label: 'Panneau acoustique (tasseaux)' }, { id: 'brique', label: 'Briques' },
+  { id: 'pierre', label: 'Pierre' }, { id: 'parement', label: 'Parement' }, { id: 'carrelage', label: 'Carrelage mural' }, { id: 'beton', label: 'Béton' },
+];
+export function wallTexture(material: string, color: string): THREE.Texture | null {
+  if (!material || material === 'peinture') return null;
+  return canvasTex(`wall:${material}:${color}`, 512, (g, s) => {
+    g.fillStyle = color; g.fillRect(0, 0, s, s);
+    const line = (x0: number, y0: number, x1: number, y1: number, c: string, lw = 2) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    if (material === 'papier') { for (let i = 0; i < 8; i++) { g.fillStyle = shade(color, i % 2 ? -0.06 : 0.03); g.fillRect((i * s) / 8, 0, s / 16, s); } }
+    else if (material === 'lambris') { for (let i = 0; i <= 10; i++) line((i * s) / 10, 0, (i * s) / 10, s, shade(color, -0.15), 3); }
+    else if (material === 'acoustique') { for (let i = 0; i < 20; i++) { g.fillStyle = shade(color, 0.05); g.fillRect((i * s) / 20 + 3, 0, s / 20 - 8, s); g.fillStyle = '#1c1c1e'; g.fillRect((i * s) / 20 + s / 20 - 5, 0, 5, s); } }
+    else if (material === 'panneaux') { g.strokeStyle = shade(color, -0.12); g.lineWidth = 6; g.strokeRect(s * 0.12, s * 0.1, s * 0.76, s * 0.8); }
+    else if (material === 'brique' || material === 'parement' || material === 'pierre') {
+      const rows = material === 'brique' ? 14 : material === 'parement' ? 10 : 5, cols = material === 'brique' ? 4 : material === 'parement' ? 3 : 2, rh = s / rows, cw = s / cols;
+      g.fillStyle = shade(color, 0.12); g.fillRect(0, 0, s, s);
+      for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
+        const off = (r % 2) * cw * 0.5, jw = material === 'pierre' ? (Math.random() - 0.5) * cw * 0.3 : 0;
+        g.fillStyle = shade(color, (Math.random() - 0.5) * 0.12); g.fillRect(c * cw + off + 3 + jw, r * rh + 3, cw - 6, rh - 6);
+      }
+    } else if (material === 'tomette') {
+      g.strokeStyle = shade(color, -0.2); g.lineWidth = 2;
+      for (let i = 0; i <= 5; i++) { g.beginPath(); g.moveTo(0, i * s / 5); g.lineTo(s, i * s / 5); g.moveTo(i * s / 5, 0); g.lineTo(i * s / 5, s); g.stroke(); }
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { g.fillStyle = shade(color, (Math.random() - 0.5) * 0.1); g.fillRect(i * s / 5 + 2, j * s / 5 + 2, s / 5 - 4, s / 5 - 4); }
+    } else if (material === 'carrelage') { for (let i = 0; i <= 5; i++) { line(0, (i * s) / 5, s, (i * s) / 5, shade(color, -0.15), 3); line((i * s) / 5, 0, (i * s) / 5, s, shade(color, -0.15), 3); } }
+    else { for (let i = 0; i < 5000; i++) { g.fillStyle = shade(color, (Math.random() - 0.5) * 0.06); g.fillRect(Math.random() * s, Math.random() * s, 3, 3); } }
+  }, [1, 1]);
+}
 export function floorTexture(material: string, color: string, wCm: number, lCm: number): THREE.Texture | null {
   const rep: [number, number] = [wCm / 100, lCm / 100];
   if (material === 'uni') return null;
   return canvasTex(`floor:${material}:${color}`, 512, (g, s) => {
     g.fillStyle = color; g.fillRect(0, 0, s, s);
-    if (material.startsWith('parquet')) {
+    if (material.startsWith('parquet') || material === 'vinyle') {
       const planks = 4, pw = s / planks;
       for (let i = 0; i < planks; i++) {
         for (let j = 0; j < 3; j++) {
@@ -39,6 +71,10 @@ export function floorTexture(material: string, color: string, wCm: number, lCm: 
         }
         g.strokeStyle = shade(color, -0.12); g.lineWidth = 2; g.beginPath(); g.moveTo(i * pw, 0); g.lineTo(i * pw, s); g.stroke();
       }
+    } else if (material === 'tomette') {
+      g.strokeStyle = shade(color, -0.2); g.lineWidth = 2;
+      for (let i = 0; i <= 5; i++) { g.beginPath(); g.moveTo(0, i * s / 5); g.lineTo(s, i * s / 5); g.moveTo(i * s / 5, 0); g.lineTo(i * s / 5, s); g.stroke(); }
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { g.fillStyle = shade(color, (Math.random() - 0.5) * 0.1); g.fillRect(i * s / 5 + 2, j * s / 5 + 2, s / 5 - 4, s / 5 - 4); }
     } else if (material === 'carrelage') {
       g.strokeStyle = shade(color, -0.18); g.lineWidth = 3;
       for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, i * s / 2); g.lineTo(s, i * s / 2); g.moveTo(i * s / 2, 0); g.lineTo(i * s / 2, s); g.stroke(); }

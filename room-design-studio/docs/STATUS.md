@@ -1,4 +1,4 @@
-# État d'avancement (v0.3) — 8 déc. 2026
+# État d'avancement (v0.4) — 8 déc. 2026
 
 Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jamais simulé)
 
@@ -45,9 +45,26 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | Recherche, filtres, favoris, utilisés, comparaison | ✅ | e2e |
 | Export / import JSON avec photos et modèles (autre appareil) | ✅ | e2e (2ᵉ navigateur) |
 | Assistant IKEA : questionnaire, vrais produits ikea.com/fr, cotes fabricant (tableau « Dimensions »), placement qui tient (portes, fenêtres, dégagements, meubles existants), budget, alternatives, CSV, pose 3D + bibliothèque | ✅ | `tests/ikea.test.ts` (18 tests) + `tests/ikea-e2e.mjs` (réseau réel) |
-| Service worker : `/api/` jamais mis en cache (pas de prix périmé) | ✅ | `public/sw.js` (rds-v5) |
+| Service worker : `/api/` jamais mis en cache (pas de prix périmé) | ✅ | `public/sw.js` (rds-v6) |
+
+## v0.4 — Bibliothèque universelle
+| Fonction | État | Preuve |
+|---|---|---|
+| 11 catégories principales, 304 sous-catégories (mobilier par pièce, déco, collections personnelles, plantes, tapis/textiles/revêtements, luminaires, électroménager et multimédia, portes/fenêtres/architecture, extérieur, garage, objets du quotidien) — données dans `src/model/taxonomy.ts`, identifiants v0.3 conservés | ✅ | `tests/universal.test.ts` + `tests/universal-e2e.mjs` |
+| Visuel de chaque sous-catégorie et de chaque objet sans photo : vignette 3D générée localement (forme réelle de la scène) | ✅ | e2e (vignettes rendues) |
+| Modèle générique par sous-catégorie, signalé « Modèle générique » et cotes « Indicatif » ; « Créer ma fiche » pré-remplit en cotes « estimées » | ✅ | e2e |
+| ≈ 110 nouvelles formes 3D légères ; chacune reste dans le volume de sa fiche | ✅ | `tests/universal.test.ts` (304 sous-catégories construites et mesurées) |
+| Trois niveaux de représentation : volume simple / forme détaillée / modèle fidèle importé (badge sur chaque carte, choix dans la fiche) | ✅ | unit + e2e |
+| Fiches techniques par type (éclairage W, K, source, orientation ; plante : pot ; literie ; appareil ; écran ; revêtement ; ouverture : allège ; collection…) — la teinte de la lumière 3D suit la température K | ✅ | e2e (2700 K) |
+| Portes et fenêtres de la bibliothèque → vraies ouvertures dans un mur, refusées si elles ne tiennent pas | ✅ | e2e (baie de 9 m refusée) |
+| Revêtements de sol et muraux appliqués aux surfaces (parquet, carrelage, béton ciré, vinyle, moquette, tomettes ; papier peint, lambris, panneaux, acoustique, brique, pierre, parement, carrelage mural) | ✅ | e2e |
+| Bibliothèque de matériaux (45 + matériaux personnels) appliquée aux objets, au sol et aux murs | ✅ | e2e |
+| Recherche par pièce, filtres min / max (L, P, H, diamètre), recherche dans la fiche technique, « Récemment utilisés », liste d'achats avec total et CSV, renommer / supprimer une catégorie | ✅ | e2e |
 
 ## Limites connues
+- Vignettes 3D et formes « détaillées » : volumes proportionnels, pas des reproductions des produits. Le niveau « fidèle » exige un modèle 3D importé (fichier du fabricant ou du site).
+- Fenêtres de toit / Velux : posées sous le plafond comme objet ; le toit et les rampants ne sont pas modélisés.
+- Escaliers, piscines, abris… sont des objets aux cotes ; la maison sur plusieurs niveaux reliés par l'escalier n'est pas encore construite en 3D.
 - Assistant IKEA : catalogue IKEA France uniquement ; prix et disponibilité à vérifier au moment de l'achat ; le sens avant / arrière d'un modèle 3D IKEA n'est pas garanti ; des produits sans tableau de cotes (beaucoup de suspensions, certains miroirs) sont écartés plutôt qu'estimés.
 - Bibliothèque : une forme générique n'est pas une reproduction du produit ; seule l'importation d'un vrai modèle 3D donne la forme exacte.
 - Plafond plat uniquement (pas encore de mansarde ou de plafond incliné). La 3D affiche une seule pièce à la fois (pas encore la maison entière).

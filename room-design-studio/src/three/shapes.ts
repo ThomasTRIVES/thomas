@@ -14,7 +14,7 @@ export function box(w: number, h: number, d: number, x: number, y: number, z: nu
 export function cyl(rt: number, rb: number, h: number, x: number, y: number, z: number, m: THREE.Material, seg = 28) {
   const g = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); g.position.set(x, y + h / 2, z); g.castShadow = g.receiveShadow = true; return g;
 }
-function ell(rx: number, ry: number, rz: number, x: number, y: number, z: number, m: THREE.Material) {
+export function ell(rx: number, ry: number, rz: number, x: number, y: number, z: number, m: THREE.Material) {
   const s = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), m); s.scale.set(rx, ry, rz); s.position.set(x, y, z); s.castShadow = true; return s;
 }
 const cm = (v: number) => v / 100;
@@ -22,7 +22,7 @@ const dims = (it: Item) => ({ w: cm(it.w), d: cm(it.d), h: cm(it.h) });
 const fin = (it: Item, def: string) => it.finish ?? def;
 
 /** Feuillage générique (sphères) dans une enveloppe w × h × d, posé à partir de y0. */
-function foliage(g: THREE.Group, w: number, d: number, y0: number, hh: number, color: string, n = 8) {
+export function foliage(g: THREE.Group, w: number, d: number, y0: number, hh: number, color: string, n = 8) {
   const leaf = M(color, 'mat');
   for (let i = 0; i < n; i++) {
     const t = i / Math.max(1, n - 1), a = i * 2.4, r = 0.22 * (1 - Math.abs(t - 0.45));

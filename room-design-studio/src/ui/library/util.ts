@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getBlob } from '../../store/storage';
 import { useLibrary } from '../../store/library';
 import { addFromLibrary } from '../../store/actions';
+import { type LibObject, genericObject } from '../../model/library';
 
 export const LIB_MIME = 'application/x-rds-lib';
 
@@ -18,9 +19,16 @@ export function useBlobUrl(id?: string) {
 }
 
 /** Pose un objet de la bibliothèque dans la pièce active (à un endroit précis si fourni). */
-export function placeLibObject(id: string, at?: { x: number; z: number } | { wall: string; u: number; v?: number }) {
-  const { objects, meta } = useLibrary.getState(); const o = objects.find((x) => x.id === id);
-  if (!o) return null; return addFromLibrary(o, meta, at);
+/** Objet de la bibliothèque, ou modèle générique d'une sous-catégorie (identifiant « gen-<sous-catégorie> »). */
+export function libLookup(id: string): LibObject | undefined {
+  const { objects, meta } = useLibrary.getState();
+  return id.startsWith('gen-') ? genericObject(meta, id.slice(4)) : objects.find((x) => x.id === id);
+}
+export function placeLibObject(id: string, at?: { x: number; z: number } | { wall: string; u: number; v?: number }, target?: { wall?: string }) {
+  const { meta, save } = useLibrary.getState(); const o = libLookup(id);
+  if (!o) return null; const r = addFromLibrary(o, meta, at, target);
+  if (r.ok && !id.startsWith('gen-')) void save({ ...o, lastUsedAt: Date.now() }, true); // historique des objets récemment utilisés
+  return r;
 }
 
 /** Couleur dominante d'une image (hors fond blanc / très clair) — calcul local. */
