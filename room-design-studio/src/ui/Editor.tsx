@@ -16,13 +16,14 @@ import { LibraryPanel } from './LibraryPanel';
 import { JerseyPanel } from './JerseyPanel';
 import { PhotosPanel } from './PhotosPanel';
 import { VersionsPanel } from './VersionsPanel';
+import { IkeaAssistant } from './IkeaAssistant';
 import { viewApi } from '../three/viewApi';
 import { download, exportGLB, exportOBJ, exportProjectJSON, exportSTL, slug } from '../three/exporters';
 
 type Tab = 'photos' | 'room' | 'lib' | 'jersey' | 'versions' | 'assistant';
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'photos', label: 'Photos', icon: 'camera' }, { id: 'room', label: 'Pièce', icon: 'ruler' }, { id: 'lib', label: 'Objets', icon: 'sofa' },
-  { id: 'jersey', label: 'Maillots', icon: 'frame' }, { id: 'versions', label: 'Versions', icon: 'layers' }, { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
+  { id: 'jersey', label: 'Maillots', icon: 'frame' }, { id: 'versions', label: 'Versions', icon: 'layers' }, { id: 'assistant', label: 'IKEA', icon: 'sparkle' },
 ];
 const VIEWS: { v: ViewMode; label: string; icon: string }[] = [
   { v: 'orbit', label: '3D', icon: 'cube' }, { v: 'top', label: 'Dessus', icon: 'top' }, { v: 'human', label: 'Humain', icon: 'eye' }, { v: 'walk', label: 'Visite', icon: 'walk' },
@@ -115,7 +116,7 @@ export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m
           {tab === 'lib' && <LibraryPanel />}
           {tab === 'jersey' && <JerseyPanel />}
           {tab === 'versions' && <VersionsPanel compare={compare} setCompare={setCompare} />}
-          {tab === 'assistant' && <div className="sect"><h3>Assistant d'aménagement</h3><div className="note warn"><b>Pas encore disponible (phase 6).</b> L'assistant IA qui modifie la scène n'est pas simulé. En attendant, utilise les ambiances (onglet Pièce), la composition automatique de murs (onglet Maillots) et l'historique de versions.</div><div className="muted small" style={{ marginTop: 10, lineHeight: 1.6 }}>Prévu : « optimise ma chambre », « propose 3 dispositions », « remplace mon armoire par un dressing », comparaison avant/après avant chaque modification.</div></div>}
+          {tab === 'assistant' && <IkeaAssistant />}
         </div>
         <div className={'vp center-' + (cmpRoom ? '3d' : center)}>
           {cmpRoom ? <div className="split">

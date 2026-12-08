@@ -44,8 +44,11 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | Pose dans l'éditeur : clic, glisser-déposer plan et 3D, accroche murale, changer de pièce, même fiche dans plusieurs pièces | ✅ | e2e |
 | Recherche, filtres, favoris, utilisés, comparaison | ✅ | e2e |
 | Export / import JSON avec photos et modèles (autre appareil) | ✅ | e2e (2ᵉ navigateur) |
+| Assistant IKEA : questionnaire, vrais produits ikea.com/fr, cotes fabricant (tableau « Dimensions »), placement qui tient (portes, fenêtres, dégagements, meubles existants), budget, alternatives, CSV, pose 3D + bibliothèque | ✅ | `tests/ikea.test.ts` (18 tests) + `tests/ikea-e2e.mjs` (réseau réel) |
+| Service worker : `/api/` jamais mis en cache (pas de prix périmé) | ✅ | `public/sw.js` (rds-v5) |
 
 ## Limites connues
+- Assistant IKEA : catalogue IKEA France uniquement ; prix et disponibilité à vérifier au moment de l'achat ; le sens avant / arrière d'un modèle 3D IKEA n'est pas garanti ; des produits sans tableau de cotes (beaucoup de suspensions, certains miroirs) sont écartés plutôt qu'estimés.
 - Bibliothèque : une forme générique n'est pas une reproduction du produit ; seule l'importation d'un vrai modèle 3D donne la forme exacte.
 - Plafond plat uniquement (pas encore de mansarde ou de plafond incliné). La 3D affiche une seule pièce à la fois (pas encore la maison entière).
 - Vidéo : rendu « maquette » temps réel (pas de ray-tracing). Musique en AAC si le navigateur sait l'encoder, sinon Opus.

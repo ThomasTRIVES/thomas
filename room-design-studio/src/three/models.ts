@@ -48,7 +48,12 @@ export function attachModel(g: THREE.Group, key: string, format: 'glb' | 'gltf' 
   void load(key, format).then((src) => {
     if (!src) { placeholder.userData.failed = true; done(); return; }
     const m = deepClone(src);
-    const bb = new THREE.Box3().setFromObject(m), size = bb.getSize(new THREE.Vector3());
+    let bb = new THREE.Box3().setFromObject(m), size = bb.getSize(new THREE.Vector3());
+    // modèle publié dans l'autre sens (longueur sur l'autre axe) : on le tourne d'un quart de tour plutôt que de le déformer
+    if (size.x > 0 && size.z > 0 && Math.abs(w - d) / Math.max(w, d) > 0.15) {
+      const as = Math.log(size.x / size.z), at = Math.log(w / d);
+      if (Math.abs(as + at) + 0.1 < Math.abs(as - at)) { m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true); bb = new THREE.Box3().setFromObject(m); size = bb.getSize(new THREE.Vector3()); }
+    }
     if (size.x <= 0 || size.y <= 0 || size.z <= 0) { done(); return; }
     const wrap = new THREE.Group(); wrap.add(m);
     m.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);

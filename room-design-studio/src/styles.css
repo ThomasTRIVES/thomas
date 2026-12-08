@@ -295,3 +295,16 @@ table.t{border-collapse:collapse;width:100%;font-size:12px} table.t th,table.t t
   .ogrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .sheet-grid{grid-template-columns:1fr}
 }
+
+/* ── Assistant IKEA ─────────────────────────────────────────────── */
+.ikea .row.wrap{flex-wrap:wrap}
+.ikea .chip{display:inline-flex;align-items:center;gap:5px}
+.ikea .chip .dot{width:9px;height:9px;border:1px solid var(--line)}
+.ikea-needs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:4px}
+.ikea .col{display:flex;flex-direction:column}
+.ikea-total{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;background:var(--surface)}
+.ikea-total .bar{height:8px;border-radius:6px;background:var(--surface2);overflow:hidden;margin:6px 0}
+.ikea-total .bar i{display:block;height:100%;background:var(--ink)}
+.ikea-line{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface);line-height:1.45}
+.ikea-line img{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#fff;flex:none}
+.ikea-line select.sm{width:auto;max-width:100%;font-size:12px;padding:4px 6px}

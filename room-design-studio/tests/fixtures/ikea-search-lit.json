@@ -1,0 +1,170 @@
+{
+"searchResultPage": {
+"products": {
+"main": {
+"items": [
+{
+"product": {
+"name": "SLATTUM",
+"typeName": "Cadre de lit matelassé",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/slattum-cadre-de-lit-matelasse-vissle-gris-fonce__1259335_pe926650_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/slattum-cadre-de-lit-matelasse-vissle-gris-fonce-00571245/",
+"id": "00571245",
+"itemNoGlobal": "00571245",
+"onlineSellable": true,
+"ratingValue": 4.4,
+"ratingCount": 111,
+"itemNo": "00571245",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 99.0
+},
+"validDesignText": "Vissle gris foncé"
+}
+},
+{
+"product": {
+"name": "NEIDEN",
+"typeName": "Cadre de lit",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/neiden-cadre-de-lit-pin__0749131_pe745500_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/neiden-cadre-de-lit-pin-70395239/",
+"id": "70395239",
+"itemNoGlobal": "90395243",
+"onlineSellable": true,
+"ratingValue": 4.0,
+"ratingCount": 98,
+"itemNo": "70395239",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 69.0
+},
+"validDesignText": "pin"
+}
+},
+{
+"product": {
+"name": "BRIMNES",
+"typeName": "Cadre lit avec rangement",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/brimnes-cadre-lit-avec-rangement-blanc-loenset__1151024_pe884762_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/brimnes-cadre-lit-avec-rangement-blanc-loenset-s59018734/",
+"id": "s59018734",
+"itemNoGlobal": "59018734",
+"onlineSellable": true,
+"ratingValue": 4.6,
+"ratingCount": 874,
+"itemNo": "59018734",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 299.0
+},
+"validDesignText": "blanc/Lönset"
+}
+},
+{
+"product": {
+"name": "RAMNEFJÄLL",
+"typeName": "Cadre de lit matelassé",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/ramnefjaell-cadre-de-lit-matelasse-idekulla-beige-luroey__1540717_pe1017855_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/ramnefjaell-cadre-de-lit-matelasse-idekulla-beige-luroey-s19627252/",
+"id": "s19627252",
+"itemNoGlobal": "19627252",
+"onlineSellable": true,
+"ratingValue": 4.9,
+"ratingCount": 7,
+"itemNo": "19627252",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 249.0
+},
+"validDesignText": "Idekulla beige/Luröy"
+}
+},
+{
+"product": {
+"name": "VIHALS",
+"typeName": "Cadre de lit",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/vihals-cadre-de-lit-blanc__1447011_pe988918_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/vihals-cadre-de-lit-blanc-20602439/",
+"id": "20602439",
+"itemNoGlobal": "20602439",
+"onlineSellable": true,
+"ratingValue": 2.6,
+"ratingCount": 7,
+"itemNo": "20602439",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 149.0
+},
+"validDesignText": "blanc"
+}
+},
+{
+"product": {
+"name": "STORKLINTA",
+"typeName": "Cadre de lit",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/storklinta-cadre-de-lit-blanc__1542234_pe1018340_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/storklinta-cadre-de-lit-blanc-00615541/",
+"id": "00615541",
+"itemNoGlobal": "00615541",
+"onlineSellable": true,
+"ratingValue": 3.3,
+"ratingCount": 3,
+"itemNo": "00615541",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 179.0
+},
+"validDesignText": "blanc"
+}
+},
+{
+"product": {
+"name": "VIHALS",
+"typeName": "Cadre de lit+2boîtes de rangement",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/vihals-cadre-de-lit-2boites-de-rangement-blanc-luroey__1447008_pe988916_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/vihals-cadre-de-lit-2boites-de-rangement-blanc-luroey-s99581976/",
+"id": "s99581976",
+"itemNoGlobal": "99581976",
+"onlineSellable": true,
+"ratingValue": 5.0,
+"ratingCount": 1,
+"itemNo": "99581976",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 264.0
+},
+"validDesignText": "blanc/Luröy"
+}
+},
+{
+"product": {
+"name": "MALM",
+"typeName": "Cadre de lit haut",
+"itemMeasureReferenceText": "140x200 cm",
+"mainImageUrl": "https://www.ikea.com/fr/fr/images/products/malm-cadre-de-lit-haut-blanc-loenset__0749130_pe745499_s5.jpg",
+"pipUrl": "https://www.ikea.com/fr/fr/p/malm-cadre-de-lit-haut-blanc-loenset-s69019083/",
+"id": "s69019083",
+"itemNoGlobal": "69019083",
+"onlineSellable": true,
+"ratingValue": 4.4,
+"ratingCount": 257,
+"itemNo": "69019083",
+"salesPrice": {
+"currencyCode": "EUR",
+"numeral": 299.0
+},
+"validDesignText": "blanc/Lönset"
+}
+}
+]
+}
+}
+}
+}

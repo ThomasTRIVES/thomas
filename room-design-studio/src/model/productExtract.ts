@@ -2,7 +2,7 @@
 // Ordre de confiance : données structurées schema.org (JSON-LD) > métadonnées Open Graph / produit > texte de la page.
 // Rien n'est inventé : un champ introuvable reste vide.
 
-export type FieldSource = 'jsonld' | 'og' | 'meta' | 'texte';
+export type FieldSource = 'fiche' | 'jsonld' | 'og' | 'meta' | 'texte';
 export interface ProductInfo {
   url: string; site: string;
   name?: string; brand?: string; model?: string; description?: string;
@@ -99,6 +99,35 @@ export function dimsFromText(text: string): { w?: number; d?: number; h?: number
   return r;
 }
 
+/** Tableau « Dimensions » publié par IKEA sur la fiche (codes de mesure stables, indépendants de la langue).
+ *  Seul le tableau du produit de la page est lu (repéré par le nom du produit dans l'URL) ; l'emballage est ignoré. */
+export function ikeaDims(html: string, pageUrl: string): { w?: number; d?: number; h?: number; diameter?: number; note?: string } | null {
+  let u: URL; try { u = new URL(pageUrl); } catch { return null; }
+  if (!/(^|\.)ikea\.com$/i.test(u.hostname)) return null;
+  const seg = u.pathname.split('/').filter(Boolean).pop() ?? '';
+  const slug = seg.replace(/-s?\d{8}$/i, '').toLowerCase(); if (!slug) return null;
+  const re = /"measurements":(\[\{"measure"[^\]]*\])/g; let m: RegExpExecArray | null; let arr: { measure: string; name: string; type: string }[] | null = null;
+  while ((m = re.exec(html))) {
+    if (!html.slice(Math.max(0, m.index - 2500), m.index).toLowerCase().includes(slug + '__')) continue;
+    try { arr = JSON.parse(m[1]); break; } catch { /* */ }
+  }
+  if (!arr) return null;
+  const by = (code: string) => { const x = arr!.find((a) => a.type === code); return x && /\b(mm|cm|m)$/i.test(x.measure.trim()) ? toCm(x.measure) : undefined; };
+  const byName = (re: RegExp) => { const x = arr!.find((a) => re.test(a.name)); return x && /\b(mm|cm|m)$/i.test(x.measure.trim()) ? toCm(x.measure) : undefined; };
+  const width = by('00047'), depth = by('00044'), height = by('00041'), length = by('00001'), thick = by('00035');
+  const foot = by('00028'), shade = by('00201'), hmax = by('00082'), head = by('00110'), diam = byName(/^diam[eè]tre$/i);
+  const isBed = /cadre de lit|\blit\b|lit-/i.test(slug.replace(/-/g, ' ')) || /cadre-de-lit|-lit-/.test(slug);
+  const r: { w?: number; d?: number; h?: number; diameter?: number; note?: string } = {};
+  if (width != null && depth != null) { r.w = width; r.d = depth; }
+  else if (width != null && length != null) { if (isBed) { r.w = width; r.d = length; } else { r.w = Math.max(width, length); r.d = Math.min(width, length); } }
+  else if (length != null && depth != null) { r.w = length; r.d = depth; }
+  else if (width != null) r.w = width;
+  r.h = height ?? head ?? hmax ?? (r.w != null && r.d != null ? thick : undefined);
+  if (hmax != null && height == null && head == null) r.note = 'Hauteur maximale (produit réglable).';
+  if (r.w == null && r.d == null) { const dm = diam ?? (foot != null || shade != null ? Math.max(foot ?? 0, shade ?? 0) : undefined); if (dm) { r.diameter = dm; if (foot != null || shade != null) r.note = [r.note, 'Emprise au sol : diamètre du pied ou de l\'abat-jour (le plus grand).'].filter(Boolean).join(' '); } }
+  return r.w != null || r.d != null || r.diameter != null ? r : null;
+}
+
 export function extractProduct(html: string, pageUrl: string): ProductInfo {
   let site = ''; try { site = new URL(pageUrl).hostname.replace(/^www\./, ''); } catch { /* */ }
   const info: ProductInfo = { url: pageUrl, site, images: [], models3d: [], sources: {} };
@@ -131,6 +160,9 @@ export function extractProduct(html: string, pageUrl: string): ProductInfo {
     if (w || d || h) { info.w = w; info.d = d; info.h = h; info.sources.dims = 'jsonld'; }
     const wt = toKg(prod.weight); if (wt) { info.weight = wt; info.sources.weight = 'jsonld'; }
   }
+  // 1b) Tableau des dimensions du fabricant (IKEA) : prioritaire sur le JSON-LD, souvent incomplet ou inversé
+  const ik = ikeaDims(html, pageUrl);
+  if (ik) { info.w = ik.w; info.d = ik.d; info.h = ik.h; info.diameter = ik.diameter; info.sources.dims = 'fiche'; info.dimsNote = ik.note; }
   for (const b of blocks) if (isType(b, '3DModel')) {
     for (const e of ([] as unknown[]).concat((b as Record<string, unknown>).encoding ?? [])) {
       const r = e as Record<string, unknown>; const u = clean(r.contentUrl); const f = String(r.encodingFormat ?? '');

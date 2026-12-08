@@ -42,6 +42,7 @@ L'icône s'ouvre en plein écran. Après la première ouverture, l'app **fonctio
 ## API `/api` (v0.3 : import depuis un lien, analyse IA des photos)
 Le Worker (`worker/index.ts`) sert les fichiers de `dist` et répond à `/api/*` :
 - `/api/product?url=…` lit une page produit et en extrait les données (sans clé) ;
+- `/api/ikea/search?q=…` interroge le catalogue public d'IKEA France pour l'assistant IKEA (sans clé) ;
 - `/api/image` et `/api/model` téléchargent les photos et le modèle 3D publiés par le site ;
 - `/api/analyze` (analyse IA des photos) ne fonctionne **que si** le secret `ANTHROPIC_API_KEY` est défini. Sinon, l'application affiche « Analyse IA non configurée » et rien n'est simulé.
 

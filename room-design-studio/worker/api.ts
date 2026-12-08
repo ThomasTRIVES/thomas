@@ -3,11 +3,13 @@
 //  GET  /api/product?url=…     → informations d'une page produit (JSON-LD, Open Graph, texte)
 //  GET  /api/image?url=…       → récupère une image produit (pour l'enregistrer dans la bibliothèque)
 //  GET  /api/model?url=…       → récupère un modèle 3D publié par la page produit (GLB / GLTF)
+//  GET  /api/ikea/search?q=…   → recherche dans le catalogue public ikea.com/fr (assistant IKEA)
 //  POST /api/analyze           → analyse IA de photos (uniquement si la clé ANTHROPIC_API_KEY est configurée)
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { extractProduct } from '../src/model/productExtract';
+import { normalizeIkeaSearch } from '../src/model/ikeaAssistant';
 
 export interface Env { ANTHROPIC_API_KEY?: string }
 
@@ -113,6 +115,21 @@ ${body.hint ? `Indication de l'utilisateur : ${String(body.hint).slice(0, 300)}`
   }
 }
 
+/** Recherche dans le catalogue public d'IKEA France (hôte fixe : seul le texte recherché vient de l'utilisateur). */
+async function ikeaSearch(req: Request) {
+  const sp = new URL(req.url).searchParams; const q = (sp.get('q') ?? '').trim().slice(0, 80);
+  if (!q) return json({ ok: false, error: 'Recherche vide.' }, 400);
+  const n = Math.min(48, Math.max(1, Number(sp.get('n')) || 24));
+  const u = new URL('https://sik.search.blue.cdtapps.com/fr/fr/search-result-page');
+  u.searchParams.set('q', q); u.searchParams.set('size', String(n)); u.searchParams.set('types', 'PRODUCT');
+  let r: Response;
+  try { r = await upstream(u, 'application/json'); } catch { return json({ ok: false, error: 'Le catalogue IKEA n’a pas répondu.' }, 502); }
+  if (!r.ok) return json({ ok: false, error: `Le catalogue IKEA a refusé la recherche (code ${r.status}).` }, 502);
+  const buf = await readCapped(r, 6_000_000); if (!buf) return json({ ok: false, error: 'Réponse trop lourde.' }, 413);
+  let data: unknown; try { data = JSON.parse(new TextDecoder().decode(buf)); } catch { return json({ ok: false, error: 'Réponse du catalogue illisible.' }, 502); }
+  return json({ ok: true, q, hits: normalizeIkeaSearch(data), at: new Date().toISOString() });
+}
+
 export async function handleApi(req: Request, env: Env): Promise<Response | null> {
   const p = new URL(req.url).pathname;
   if (!p.startsWith('/api/')) return null;
@@ -120,6 +137,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response | null
   if (p === '/api/product' && req.method === 'GET') return product(req);
   if (p === '/api/image' && req.method === 'GET') return binary(req, 'image');
   if (p === '/api/model' && req.method === 'GET') return binary(req, 'model');
+  if (p === '/api/ikea/search' && req.method === 'GET') return ikeaSearch(req);
   if (p === '/api/analyze' && req.method === 'POST') return analyze(req, env);
   return json({ ok: false, error: 'Route inconnue.' }, 404);
 }
