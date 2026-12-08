@@ -33,6 +33,12 @@ for (const t of TOPS) {
   ok(n >= 7, `Catégorie « ${t} » : ${n} sous-catégories avec visuel`);
 }
 ok(totalTiles > 250, `${totalTiles} sous-catégories au total`);
+{ const nMob = await page.locator('[data-testid=lc-mobilier] .n').innerText(); await tid('lc-mobilier').click(); await page.waitForSelector('[data-testid=sub-gallery]');
+  const tiles = await page.locator('[data-testid^=sg-]').count(), own = Number((await tid('lib-count').innerText()).match(/\d+/)[0]);
+  ok(Number(nMob) === tiles + own, `Compteur « Mobilier » = modèles + mes objets (${nMob} = ${tiles} + ${own})`);
+  await tid('lc-all').click(); await page.waitForSelector('[data-testid=top-gallery]');
+  ok(await page.locator('[data-testid^=tg-]').count() === TOPS.length, `Accueil bibliothèque : ${TOPS.length} catégories à parcourir avec visuel`);
+  await tid('tg-plantes').click(); ok(await page.locator('[data-testid=sub-gallery]').count() === 1, 'Tuile catégorie → galerie des sous-catégories'); }
 await tid('lc-mobilier').click(); await page.waitForFunction(() => document.querySelectorAll('img[data-testid=thumb3d]').length >= 10, null, { timeout: 60000 });
 ok(await thumbsLoaded() >= 10, `Vignettes 3D générées localement (${await thumbsLoaded()} visibles)`);
 await page.screenshot({ path: `${OUT}/universal-1-galerie.png` });

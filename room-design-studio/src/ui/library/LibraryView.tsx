@@ -59,6 +59,18 @@ function SubGallery({ cat, objects, onPick }: { cat: string; objects: LibObject[
     })}</div></div>)}</div>;
 }
 
+function TopGallery({ objects, onPick }: { objects: LibObject[]; onPick: (cat: string) => void }) {
+  const { meta } = useLibrary(); const subs = allSubs(meta);
+  return <div className="subgal" data-testid="top-gallery"><div className="libh" style={{ margin: '4px 0 6px' }}>Parcourir par catégorie</div>
+    <div className="subgrid">{allTops(meta).map((t) => {
+      const ss = subs.filter((s) => s.cat === t.id); const first = ss.find((s) => s.kind !== 'sol' && s.kind !== 'mur') ?? ss[0]; const n = objects.filter((o) => o.cat === t.id).length;
+      return <button key={t.id} className="subtile card" data-testid={'tg-' + t.id} onClick={() => onPick(t.id)} title={t.label}>
+        {first ? <ShapeThumb item={previewItem(genericObject(meta, first.id), meta)} surf={surfOf(genericObject(meta, first.id), meta)} alt={t.label} /> : <div className="thumb3d" />}
+        <span className="st-l">{t.label}</span><span className="st-n">{ss.length} sous-catégorie{ss.length > 1 ? 's' : ''}{n ? ` · ${n} objet${n > 1 ? 's' : ''}` : ''}</span>
+      </button>;
+    })}</div></div>;
+}
+
 function Compare({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   const { objects, meta } = useLibrary(); const list = ids.map((id) => objects.find((o) => o.id === id)).filter(Boolean) as LibObject[];
   const rows: [string, (o: LibObject) => React.ReactNode][] = [
@@ -114,6 +126,7 @@ export function LibraryView({ onPlace, compact }: { onPlace?: (o: LibObject) => 
   const { remove: removeObj, save: saveObj } = useLibrary();
   const curSub = f.sub !== 'all' ? subOf(meta, f.sub) : undefined, curTop = f.cat !== 'all' ? topOf(meta, f.cat) : undefined;
   const showGallery = f.cat !== 'all' && f.sub === 'all' && !f.q && !f.favorites && !f.used && !f.recent && f.status === 'all' && !f.list;
+  const showTops = f.cat === 'all' && !f.q && !f.favorites && !f.used && !f.recent && f.status === 'all' && !f.list && !f.room && !compact;
   const delCustom = async (kind: 'top' | 'sub', id: string, label: string) => {
     const inside = objects.filter((o) => (kind === 'top' ? o.cat === id : o.sub === id));
     if (!confirm(`Supprimer la catégorie « ${label} » ?${inside.length ? `\n${inside.length} objet(s) seront déplacés dans « Objets décoratifs » (rien n'est supprimé).` : ''}`)) return;
@@ -131,7 +144,7 @@ export function LibraryView({ onPlace, compact }: { onPlace?: (o: LibObject) => 
   const tops = allTops(meta), subs = allSubs(meta);
   const brands = uniq(objects.map((o) => o.brand)), materials = uniq(objects.map((o) => o.material)), styles = uniq(objects.map((o) => o.style));
   const U = (p: Partial<LibFilter>) => setF((x) => ({ ...x, ...p }));
-  const count = (cat: string) => objects.filter((o) => o.cat === cat).length;
+  const count = (cat: string) => subs.filter((s) => s.cat === cat).length + objects.filter((o) => o.cat === cat).length; // modèles génériques (1 par sous-catégorie) + mes objets
   const nFilters = [f.maxW, f.maxD, f.maxH, f.minW, f.minD, f.minH, f.minDiam, f.maxDiam, f.minPrice, f.maxPrice].filter((v) => v != null).length + [f.color, f.material, f.style, f.brand, f.list].filter(Boolean).length + (f.status !== 'all' ? 1 : 0) + (f.dims !== 'all' ? 1 : 0) + (f.favorites ? 1 : 0) + (f.used ? 1 : 0);
   const numF = (v: string) => (v === '' ? undefined : Math.max(0, parseFloat(v)) || undefined);
   const doExport = async (ids?: string[]) => {
@@ -144,16 +157,16 @@ export function LibraryView({ onPlace, compact }: { onPlace?: (o: LibObject) => 
 
   return <div className={'libv' + (compact ? ' compact' : '')} data-testid="library-view">
     <aside className="libside">
-      <button className={'nav' + (f.cat === 'all' && !f.favorites && f.status === 'all' && !f.list && !f.used ? ' on' : '')} data-testid="lc-all" onClick={() => setF({ ...emptyFilter(), q: f.q })}><Icon n="grid" />Tout<span className="n">{objects.length}</span></button>
+      <button className={'nav' + (f.cat === 'all' && !f.favorites && f.status === 'all' && !f.list && !f.used ? ' on' : '')} data-testid="lc-all" title="Modèles génériques + mes objets" onClick={() => setF({ ...emptyFilter(), q: f.q })}><Icon n="grid" />Tout<span className="n">{subs.length + objects.length}</span></button>
       <button className={'nav' + (f.favorites ? ' on' : '')} data-testid="lc-fav" onClick={() => U({ favorites: !f.favorites })}><Icon n="heart" />Favoris<span className="n">{objects.filter((o) => o.favorite).length}</span></button>
       <button className={'nav' + (f.used ? ' on' : '')} data-testid="lc-used" onClick={() => U({ used: !f.used })}><Icon n="check" />Utilisés dans un projet<span className="n">{objects.filter((o) => usedIds.has(o.id)).length}</span></button>
       <button className={'nav' + (f.recent ? ' on' : '')} data-testid="lc-recent" onClick={() => U({ recent: !f.recent })}><Icon n="clock" />Récemment utilisés<span className="n">{objects.filter((o) => o.lastUsedAt).length}</span></button>
       <div className="libh">Catégories</div>
       {tops.map((t) => <div key={t.id}>
-        <button className={'nav' + (f.cat === t.id && f.sub === 'all' ? ' on' : '')} data-testid={'lc-' + t.id} onClick={() => U({ cat: t.id, sub: 'all' })}><Icon n={t.icon} />{t.label}<span className="n">{count(t.id)}</span></button>
+        <button className={'nav' + (f.cat === t.id && f.sub === 'all' ? ' on' : '')} data-testid={'lc-' + t.id} title="Modèles génériques + mes objets" onClick={() => U({ cat: t.id, sub: 'all' })}><Icon n={t.icon} />{t.label}<span className="n">{count(t.id)}</span></button>
         {f.cat === t.id && <div className="libsubs">{[...new Set(subs.filter((s) => s.cat === t.id).map((s) => s.group ?? ''))].map((g) => <div key={g}>
           {g && <div className="libg">{g}</div>}
-          {subs.filter((s) => s.cat === t.id && (s.group ?? '') === g).map((s) => <button key={s.id} className={'nav sub' + (f.sub === s.id ? ' on' : '')} data-testid={'ls-' + s.id} onClick={() => U({ sub: s.id })}>{s.label}<span className="n">{objects.filter((o) => o.sub === s.id).length || ''}</span></button>)}</div>)}
+          {subs.filter((s) => s.cat === t.id && (s.group ?? '') === g).map((s) => <button key={s.id} className={'nav sub' + (f.sub === s.id ? ' on' : '')} data-testid={'ls-' + s.id} onClick={() => U({ sub: s.id })}>{s.label}<span className="n">{1 + objects.filter((o) => o.sub === s.id).length}</span></button>)}</div>)}
           <div className="row" style={{ gap: 4, padding: '4px 0 6px 22px' }}>
             <button className="btn sm ghost" data-testid="cat-rename" title="Renommer" onClick={() => curSub ? renameCat(meta, curSub.id, curSub.label, setMeta) : renameCat(meta, t.id, t.label, setMeta)}><Icon n="edit" />Renommer</button>
             {(curSub?.custom || (!curSub && t.custom)) && <button className="btn sm ghost danger" data-testid="cat-delete" onClick={() => void (curSub ? delCustom('sub', curSub.id, curSub.label) : delCustom('top', t.id, t.label))}><Icon n="trash" />Supprimer</button>}
@@ -209,6 +222,8 @@ export function LibraryView({ onPlace, compact }: { onPlace?: (o: LibObject) => 
         <span><b>Liste d'achats</b> : {toBuy.length} article{toBuy.length > 1 ? 's' : ''} · total <b className="mono" data-testid="buy-total">{fmtPrice(toBuy.reduce((a, o) => a + (o.price ?? 0), 0), 'EUR') || '0 €'}</b>{toBuy.some((o) => o.price == null) && <span className="muted"> ({toBuy.filter((o) => o.price == null).length} sans prix)</span>}</span>
         <button className="btn sm" data-testid="buy-csv" onClick={buyCsv}><Icon n="download" />CSV</button></div>}
       {(curTop || curSub) && <div className="libcrumb" data-testid="lib-crumb"><button className="btn sm ghost" onClick={() => U({ cat: 'all', sub: 'all' })}>Tout</button>›<button className="btn sm ghost" onClick={() => U({ sub: 'all' })}>{curTop?.label}</button>{curSub && <>›<b>{curSub.label}</b>{curSub.rooms?.length ? <span className="muted small"> · {curSub.rooms.map((r) => ROOMS.find((x) => x.id === r)?.label).join(', ')}</span> : null}</>}</div>}
+      {showTops && <TopGallery objects={objects} onPick={(cat) => U({ cat, sub: 'all' })} />}
+      {showTops && <div className="libh" style={{ margin: '14px 0 6px' }}>Mes objets</div>}
       {showGallery && <SubGallery cat={f.cat} objects={objects} onPick={(sub) => U({ sub })} />}
       {curSub && !f.q && <div className="ogrid" style={{ marginBottom: 12 }}><GenericCard sub={curSub} onPlace={onPlace ? () => onPlace(genericObject(meta, curSub.id)) : undefined} onMake={() => { const g = genericObject(meta, curSub.id); setSheet({ o: { ...g, id: libId(), name: '', addedAt: Date.now(), updatedAt: Date.now() }, isNew: true }); }} /></div>}
       {!showGallery && <div className="muted small" style={{ marginBottom: 8 }} data-testid="lib-count">{list.length} objet{list.length > 1 ? 's' : ''}{onPlace ? ' · clique « Poser » ou fais glisser une carte dans le plan ou la 3D' : ''}</div>}
