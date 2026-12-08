@@ -1,0 +1,5 @@
+# Déploiement direct depuis un terminal (secours si Workers Builds échoue) : fichiers statiques embarqués dans le Worker.
+# cd room-design-studio && npm run build && node scripts/build-direct-worker.mjs && cd .. && npx wrangler deploy -c wrangler.direct.toml
+name = "room-design-studio"
+compatibility_date = "2026-01-01"
+main = "room-design-studio/worker/.direct/entry.ts"

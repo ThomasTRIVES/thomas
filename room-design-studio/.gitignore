@@ -3,3 +3,4 @@ dist
 .DS_Store
 docs/screens/video-test.mp4
 .wrangler/
+worker/.direct

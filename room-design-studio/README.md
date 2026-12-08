@@ -57,3 +57,8 @@ Tableau de bord · projets sauvegardés/renommés/dupliqués/supprimés · impor
 
 ## Ce qui n'existe PAS encore (non simulé)
 Analyse IA des photos tant que la clé `ANTHROPIC_API_KEY` n'est pas ajoutée dans Cloudflare · import automatique depuis les sites qui bloquent les robots · reconnaissance automatique des murs sur un croquis et reconstruction 3D depuis les photos (demandent une IA externe, voir `docs/AUDIT_V2.md`) · assistant IA conversationnel qui modifie la scène · 3D de la maison entière sur plusieurs niveaux reliés, toiture, terrain · plans techniques et export PDF/DXF coté · export .blend.
+
+### Déploiement direct (secours)
+Si « Workers Builds » échoue dans Cloudflare, on peut déployer depuis un terminal avec un jeton d'API (modèle « Edit Cloudflare Workers ») :
+`cd room-design-studio && npm run build && node scripts/build-direct-worker.mjs && cd .. && npx wrangler deploy -c wrangler.direct.toml`.
+Les fichiers de `dist/` sont alors embarqués dans le Worker (≈ 2,5 Mo compressés, limite 3 Mo en offre gratuite) ; `/api/*` fonctionne pareil.
