@@ -39,12 +39,14 @@ export function PinterestPanel({ onImported }: { onImported: (id: string) => voi
       <li><b>Pour l’activer :</b> créer l’application, déclarer l’adresse de retour <code data-testid="pin-redirect">{st.redirectUri}</code>, puis enregistrer <code>PINTEREST_APP_ID</code> et <code>PINTEREST_APP_SECRET</code> dans les secrets du Worker Cloudflare.</li>
     </ul>
     <p className="small"><b>En attendant, tout fonctionne sans compte :</b> « Chercher sur Pinterest » (nouvel onglet), coller un lien d’épingle (image et lien récupérés via l’intégration officielle « oEmbed »), importer tes captures.</p>
+    <p className="small muted" style={{ marginBottom: 0 }}><a href="confidentialite/" target="_blank" rel="noopener">Politique de confidentialité</a> · <a href="a-propos/" target="_blank" rel="noopener">À propos</a></p>
   </div>;
   if (!st.connected) return <div className="card" style={{ padding: 18 }} data-testid="pin-login">
     <h3 style={{ marginTop: 0 }}>Connecter mon compte Pinterest</h3>
     <p className="small">Tu seras redirigé vers Pinterest pour autoriser la lecture de tes tableaux et épingles (lecture seule). Ton mot de passe n’est jamais demandé ici.</p>
     {err && <div className="note err small">{err}</div>}
     <a className="btn primary" href="api/pinterest/login" data-testid="pin-connect"><Icon n="pin" />Se connecter avec Pinterest</a>
+    <p className="small muted" style={{ marginBottom: 0 }}><a href="confidentialite/" target="_blank" rel="noopener">Confidentialité</a> · <a href="a-propos/" target="_blank" rel="noopener">À propos</a></p>
   </div>;
   return <div data-testid="pin-on">
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
