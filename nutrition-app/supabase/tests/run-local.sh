@@ -21,4 +21,4 @@ SQL
 chmod -R a+rX "$DIR"; chmod a+rx "$DIR"
 su postgres -c "$PSQL -f $DIR/stub.sql"
 for f in migrations/*.sql; do echo "-> $f"; su postgres -c "$PSQL -f $PWD/$f"; done
-for t in rls rls_0002; do su postgres -c "$PGBIN/psql -h $DIR -p 54399 -U postgres -v ON_ERROR_STOP=1 -f $PWD/tests/$t.sql" 2>&1 | grep -E "ok:|ECHEC|ERROR|TOUS|DETAIL|LINE"; done
+for t in rls rls_0002 rls_0003; do su postgres -c "$PGBIN/psql -h $DIR -p 54399 -U postgres -v ON_ERROR_STOP=1 -f $PWD/tests/$t.sql" 2>&1 | grep -E "ok:|ECHEC|ERROR|TOUS|DETAIL|LINE"; done

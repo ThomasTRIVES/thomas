@@ -8,18 +8,19 @@ import { HouseholdPage } from './HouseholdPage';
 import { FoodsPage } from './FoodsPage';
 import { FridgePage } from './FridgePage';
 import { ShoppingPage } from './ShoppingPage';
+import { RepasPage } from './RepasPage';
 import { Logo } from './Logo';
 import { scopeKey, type Scope } from './scope';
 
-type Tab = 'fridge' | 'shopping' | 'foods' | 'profile' | 'more';
-type More = 'household' | 'method';
+type Tab = 'meals' | 'fridge' | 'shopping' | 'foods' | 'profile' | 'more';
+type More = 'profile' | 'household' | 'method';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState(false);
-  const [tab, setTab] = useState<Tab>('fridge');
-  const [more, setMore] = useState<More>('household');
+  const [tab, setTab] = useState<Tab>('meals');
+  const [more, setMore] = useState<More>('profile');
   const [online, setOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -62,7 +63,7 @@ function Shell({ session, online, tab, setTab, more, setMore }: {
   session: Session; online: boolean; tab: Tab; setTab: (t: Tab) => void; more: More; setMore: (m: More) => void;
 }) {
   const { scopes, scope, choose, reload } = useScopes(session);
-  const needsScope = tab === 'fridge' || tab === 'shopping';
+  const needsScope = tab === 'meals' || tab === 'fridge' || tab === 'shopping';
   return (
     <div className="shell">
       <header className="top">
@@ -81,23 +82,25 @@ function Shell({ session, online, tab, setTab, more, setMore }: {
         </div>
       )}
       <main className="content">
+        {tab === 'meals' && <RepasPage key={scopeKey(scope)} scope={scope} />}
         {tab === 'fridge' && <FridgePage key={scopeKey(scope)} scope={scope} />}
         {tab === 'shopping' && <ShoppingPage key={scopeKey(scope)} scope={scope} />}
         {tab === 'foods' && <FoodsPage />}
-        {tab === 'profile' && <ProfilePage session={session} />}
         {tab === 'more' && (
           <div className="stack">
             <div className="chips">
+              <button className={more === 'profile' ? 'chip on' : 'chip'} onClick={() => setMore('profile')}>Profil</button>
               <button className={more === 'household' ? 'chip on' : 'chip'} onClick={() => setMore('household')}>Foyer</button>
               <button className={more === 'method' ? 'chip on' : 'chip'} onClick={() => setMore('method')}>Méthode</button>
             </div>
+            {more === 'profile' && <ProfilePage session={session} />}
             {more === 'household' && <HouseholdPage session={session} onChanged={reload} />}
             {more === 'method' && <Method />}
           </div>
         )}
       </main>
       <nav className="tabs" aria-label="Navigation principale">
-        {([['fridge', 'Frigo'], ['shopping', 'Courses'], ['foods', 'Aliments'], ['profile', 'Profil'], ['more', 'Plus']] as const).map(([k, l]) => (
+        {([['meals', 'Repas'], ['fridge', 'Frigo'], ['shopping', 'Courses'], ['foods', 'Aliments'], ['more', 'Plus']] as const).map(([k, l]) => (
           <button key={k} aria-current={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </nav>
