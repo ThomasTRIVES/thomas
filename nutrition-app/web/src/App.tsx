@@ -4,9 +4,10 @@ import { supabase, configured } from './supabase';
 import { Auth, NewPassword } from './Auth';
 import { ProfilePage } from './ProfilePage';
 import { HouseholdPage } from './HouseholdPage';
+import { FoodsPage } from './FoodsPage';
 import { Logo } from './Logo';
 
-type Tab = 'profile' | 'household' | 'about';
+type Tab = 'profile' | 'foods' | 'household' | 'about';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -40,11 +41,13 @@ export function App() {
       </header>
       <main className="content">
         {tab === 'profile' && <ProfilePage session={session} />}
+        {tab === 'foods' && <FoodsPage />}
         {tab === 'household' && <HouseholdPage session={session} />}
         {tab === 'about' && <About />}
       </main>
       <nav className="tabs" aria-label="Navigation principale">
         <button aria-current={tab === 'profile'} onClick={() => setTab('profile')}>Profil</button>
+        <button aria-current={tab === 'foods'} onClick={() => setTab('foods')}>Aliments</button>
         <button aria-current={tab === 'household'} onClick={() => setTab('household')}>Foyer</button>
         <button aria-current={tab === 'about'} onClick={() => setTab('about')}>Méthode</button>
       </nav>

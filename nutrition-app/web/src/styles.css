@@ -51,3 +51,8 @@ button.right { margin-left: auto; }
 .sticky { position: sticky; bottom: 76px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 details summary { cursor: pointer; padding: 8px 0; }
 @media (prefers-reduced-motion: no-preference) { button { transition: transform .08s; } button:active { transform: scale(.98); } }
+
+.food { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; }
+.food button { flex: none; }
+.tabs button { padding: 10px 8px; font-size: .9rem; }
+input[type=search] { font-size: 16px; }

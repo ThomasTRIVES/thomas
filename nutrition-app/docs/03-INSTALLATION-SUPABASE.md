@@ -32,3 +32,7 @@ npm test          # calculs nutritionnels
 npm run test:db   # règles de sécurité RLS sur PostgreSQL local
 npm run dev       # application sur http://localhost:5173 (copier web/.env.example en web/.env.local)
 ```
+
+## Catalogue d'aliments (Phase 2a)
+Le catalogue Ciqual 2025 (3 484 aliments, CC BY 4.0) est un fichier statique `web/public/data/ciqual.json`, régénérable avec `python3 data/build_ciqual.py <dossier XML> web/public/data/ciqual.json`
+(fichiers `alim`, `alim_grp`, `compo` de https://zenodo.org/records/17550133). Il est mis en cache hors ligne par la PWA ; aucune table Supabase n'est nécessaire pour lui.
