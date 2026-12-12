@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 interface Member { user_id: string; role: string; left_at: string | null; name: string }
 interface Household { id: string; name: string; members: Member[] }
 
-export function HouseholdPage({ session }: { session: Session }) {
+export function HouseholdPage({ session, onChanged }: { session: Session; onChanged?: () => void }) {
   const uid = session.user.id;
   const [list, setList] = useState<Household[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +36,7 @@ export function HouseholdPage({ session }: { session: Session }) {
     setMsg(null);
     const { error } = await fn();
     if (error) setMsg({ kind: 'err', text: error.message === 'invalid or expired invite' ? 'Code invalide, expiré ou déjà utilisé.' : error.message });
-    else { setMsg({ kind: 'ok', text: ok }); await load(); }
+    else { setMsg({ kind: 'ok', text: ok }); await load(); onChanged?.(); }
   }
 
   if (loading) return <p className="muted">Chargement…</p>;

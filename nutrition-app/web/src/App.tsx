@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { METHOD_NOTES } from '@tablee/core';
 import { supabase, configured } from './supabase';
 import { Auth, NewPassword } from './Auth';
 import { ProfilePage } from './ProfilePage';
 import { HouseholdPage } from './HouseholdPage';
 import { FoodsPage } from './FoodsPage';
+import { FridgePage } from './FridgePage';
+import { ShoppingPage } from './ShoppingPage';
 import { Logo } from './Logo';
+import { scopeKey, type Scope } from './scope';
 
-type Tab = 'profile' | 'foods' | 'household' | 'about';
+type Tab = 'fridge' | 'shopping' | 'foods' | 'profile' | 'more';
+type More = 'household' | 'method';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState(false);
-  const [tab, setTab] = useState<Tab>('profile');
+  const [tab, setTab] = useState<Tab>('fridge');
+  const [more, setMore] = useState<More>('household');
   const [online, setOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -31,7 +37,32 @@ export function App() {
   if (!ready) return <main className="auth"><p className="muted">Chargement…</p></main>;
   if (recovery && session) return <NewPassword onDone={() => setRecovery(false)} />;
   if (!session) return <Auth />;
+  return <Shell session={session} online={online} tab={tab} setTab={setTab} more={more} setMore={setMore} />;
+}
 
+function useScopes(session: Session) {
+  const uid = session.user.id;
+  const [households, setHouseholds] = useState<Array<{ id: string; name: string }>>([]);
+  const reload = useCallback(async () => {
+    const { data } = await supabase.from('households').select('id, name').order('name');
+    setHouseholds((data ?? []) as Array<{ id: string; name: string }>);
+  }, []);
+  useEffect(() => { reload(); }, [reload]);
+  const [pick, setPick] = useState<string>(() => localStorage.getItem('tablee.scope') ?? 'user');
+  const scopes: Scope[] = useMemo(() => [
+    { kind: 'user', id: uid, name: 'Moi' } as Scope,
+    ...households.map(h => ({ kind: 'household', id: h.id, name: h.name }) as Scope),
+  ], [uid, households]);
+  const scope = scopes.find(s => (s.kind === 'user' ? 'user' : s.id) === pick) ?? scopes[0];
+  const choose = (s: Scope) => { const v = s.kind === 'user' ? 'user' : s.id; setPick(v); localStorage.setItem('tablee.scope', v); };
+  return { scopes, scope, choose, reload };
+}
+
+function Shell({ session, online, tab, setTab, more, setMore }: {
+  session: Session; online: boolean; tab: Tab; setTab: (t: Tab) => void; more: More; setMore: (m: More) => void;
+}) {
+  const { scopes, scope, choose, reload } = useScopes(session);
+  const needsScope = tab === 'fridge' || tab === 'shopping';
   return (
     <div className="shell">
       <header className="top">
@@ -39,24 +70,42 @@ export function App() {
         {!online && <span className="badge warn">Hors ligne</span>}
         <button className="link right" onClick={() => supabase.auth.signOut()}>Déconnexion</button>
       </header>
+      {needsScope && scopes.length > 1 && (
+        <div className="scope" role="radiogroup" aria-label="Espace">
+          {scopes.map(s => (
+            <button key={scopeKey(s)} role="radio" aria-checked={scopeKey(s) === scopeKey(scope)}
+              className={scopeKey(s) === scopeKey(scope) ? 'chip on' : 'chip'} onClick={() => choose(s)}>
+              {s.kind === 'user' ? 'Moi' : `🏠 ${s.name}`}
+            </button>
+          ))}
+        </div>
+      )}
       <main className="content">
-        {tab === 'profile' && <ProfilePage session={session} />}
+        {tab === 'fridge' && <FridgePage key={scopeKey(scope)} scope={scope} />}
+        {tab === 'shopping' && <ShoppingPage key={scopeKey(scope)} scope={scope} />}
         {tab === 'foods' && <FoodsPage />}
-        {tab === 'household' && <HouseholdPage session={session} />}
-        {tab === 'about' && <About />}
+        {tab === 'profile' && <ProfilePage session={session} />}
+        {tab === 'more' && (
+          <div className="stack">
+            <div className="chips">
+              <button className={more === 'household' ? 'chip on' : 'chip'} onClick={() => setMore('household')}>Foyer</button>
+              <button className={more === 'method' ? 'chip on' : 'chip'} onClick={() => setMore('method')}>Méthode</button>
+            </div>
+            {more === 'household' && <HouseholdPage session={session} onChanged={reload} />}
+            {more === 'method' && <Method />}
+          </div>
+        )}
       </main>
       <nav className="tabs" aria-label="Navigation principale">
-        <button aria-current={tab === 'profile'} onClick={() => setTab('profile')}>Profil</button>
-        <button aria-current={tab === 'foods'} onClick={() => setTab('foods')}>Aliments</button>
-        <button aria-current={tab === 'household'} onClick={() => setTab('household')}>Foyer</button>
-        <button aria-current={tab === 'about'} onClick={() => setTab('about')}>Méthode</button>
+        {([['fridge', 'Frigo'], ['shopping', 'Courses'], ['foods', 'Aliments'], ['profile', 'Profil'], ['more', 'Plus']] as const).map(([k, l]) => (
+          <button key={k} aria-current={tab === k} onClick={() => setTab(k)}>{l}</button>
+        ))}
       </nav>
     </div>
   );
 }
 
-import { METHOD_NOTES } from '@tablee/core';
-function About() {
+function Method() {
   return (
     <section className="stack">
       <h2>Méthode de calcul</h2>
