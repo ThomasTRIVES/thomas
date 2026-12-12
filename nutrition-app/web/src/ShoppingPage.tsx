@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { findPriceFor, estimateCost, fmtEur, searchFoods, type Food, type Unit } from '@tablee/core';
+import { findPriceFor, estimateCost, fmtEur, planStores, searchFoods, type Food, type Unit } from '@tablee/core';
 import { supabase } from './supabase';
 import { loadCatalogue } from './catalogue';
 import { scopeCols, withScope, type Scope } from './scope';
@@ -99,12 +99,37 @@ function ListPanel({ scope, stores, prices, onPricesChanged }: { scope: Scope; s
     if (error) { setMsg({ kind: 'err', text: error.message }); if (listId) loadItems(listId); }
   }
 
+  const [maxStores, setMaxStores] = useState<string>(() => localStorage.getItem('tablee.maxStores') ?? '0');
+  async function optimise() {
+    const todo = items.filter(i => !i.checked);
+    const sp = planStores(todo.map(i => ({ id: i.id, label: i.label, unit: i.unit, quantity: i.quantity })), prices, { maxStores: Number(maxStores) || null });
+    if (!sp.assignments.length) { setMsg({ kind: 'err', text: 'Aucun prix connu pour ces articles : saisis des prix dans Comparateur.' }); return; }
+    for (const a of sp.assignments) {
+      const { error } = await supabase.from('shopping_items').update({ store_id: a.storeId, est_price: a.cost }).eq('id', a.lineId);
+      if (error) { setMsg({ kind: 'err', text: error.message }); return; }
+    }
+    if (listId) await loadItems(listId);
+    const names = sp.storeIds.map(id => stores.find(s => s.id === id)?.name ?? '?').join(', ');
+    setMsg({ kind: 'ok', text: `Magasin le moins cher choisi pour ${sp.assignments.length} article(s) (${names}) : ${fmtEur(sp.total)}`
+      + `${sp.extraVsCheapest > 0 ? `, dont ${fmtEur(sp.extraVsCheapest)} de plus qu'en allant partout` : ''}.`
+      + `${sp.uncovered.length ? ` ${sp.uncovered.length} article(s) non vendus dans ces magasins.` : ''}${sp.unpriced.length ? ` ${sp.unpriced.length} sans prix connu (inchangés).` : ''}` });
+  }
+
   if (!listId) return <p className="muted">{msg ? '' : 'Chargement…'}{msg && <span className="error">{msg.text}</span>}</p>;
 
   return (
     <div className="stack">
       <AddShoppingItem scope={scope} listId={listId} stores={stores} prices={prices} foods={foods}
         onAdded={() => loadItems(listId)} onError={t => setMsg({ kind: 'err', text: t })} />
+      {items.length > 0 && (
+        <div className="card stack">
+          <button onClick={optimise}>Choisir le magasin le moins cher</button>
+          <label className="small muted">Nombre de magasins maximum{' '}
+            <select value={maxStores} onChange={e => { setMaxStores(e.target.value); localStorage.setItem('tablee.maxStores', e.target.value); }}>
+              <option value="0">pas de limite</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            </select></label>
+          <p className="muted small">Basé uniquement sur les prix que tu as saisis ou validés (avec leur date). Un article sans prix reste sans magasin.</p>
+        </div>)}
       {msg && <p className={msg.kind === 'err' ? 'error' : 'ok'} role="status">{msg.text}</p>}
 
       {items.length === 0 && <p className="muted">La liste est vide.</p>}

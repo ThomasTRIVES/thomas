@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  needsFor, recipeNutrition, searchFoods, shoppingGap, suggestDeductions,
-  type Food, type RecipeIngredient, type StockItem, type Unit,
+  generatePlan, needsFor, planStores, recipeNutrition, searchFoods, shoppingGap, suggestDeductions,
+  type Food, type PlanResult, type RecipeIngredient, type Slot as PSlot, type StockItem, type Unit,
 } from '@tablee/core';
+import { usePrices } from './StoresAndPrices';
 import { supabase } from './supabase';
 import { loadCatalogue, fmt } from './catalogue';
 import { scopeCols, withScope, type Scope } from './scope';
@@ -94,6 +95,8 @@ function WeekPanel({ scope, monday, offset, setOffset, d }: { scope: Scope; mond
   const [adding, setAdding] = useState<string | null>(null);
   const [cooking, setCooking] = useState<Meal | null>(null);
   const [gapBusy, setGapBusy] = useState(false);
+  const [genOpen, setGenOpen] = useState(false);
+  const { prices } = usePrices(scope);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const recipeById = useMemo(() => new Map(d.recipes.map(r => [r.id, r])), [d.recipes]);
 
@@ -115,9 +118,15 @@ function WeekPanel({ scope, monday, offset, setOffset, d }: { scope: Scope; mond
         const ins = await supabase.from('shopping_lists').insert({ ...scopeCols(scope), name: 'Courses' }).select('id').single();
         if (ins.error) throw ins.error; id = ins.data.id;
       }
-      const { error } = await supabase.from('shopping_items').insert(gap.map(g => ({ list_id: id, label: g.label, food_code: g.food_code, quantity: g.missing, unit: g.unit })));
+      // magasin le moins cher pour chaque article, d'après les prix déjà saisis (jamais deviné)
+      const sp = planStores(gap.map((g, i) => ({ id: String(i), label: g.label, unit: g.unit, quantity: g.missing })), prices);
+      const asg = new Map(sp.assignments.map(a => [a.lineId, a]));
+      const { error } = await supabase.from('shopping_items').insert(gap.map((g, i) => ({
+        list_id: id, label: g.label, food_code: g.food_code, quantity: g.missing, unit: g.unit,
+        store_id: asg.get(String(i))?.storeId ?? null, est_price: asg.get(String(i))?.cost ?? null,
+      })));
       if (error) throw error;
-      setMsg({ kind: 'ok', text: `${gap.length} article(s) ajouté(s) à la liste de courses (onglet Courses).` });
+      setMsg({ kind: 'ok', text: `${gap.length} article(s) ajouté(s) à la liste de courses. ${sp.assignments.length} ont déjà leur magasin le moins cher ; ${sp.unpriced.length} sans prix connu.` });
     } catch (e: any) { setMsg({ kind: 'err', text: e.message ?? String(e) }); } finally { setGapBusy(false); }
   }
 
@@ -129,6 +138,7 @@ function WeekPanel({ scope, monday, offset, setOffset, d }: { scope: Scope; mond
         <strong>{offset === 0 ? 'Cette semaine' : 'Semaine'} · {label}</strong>
         <button className="chip" onClick={() => setOffset(offset + 1)} aria-label="Semaine suivante">›</button>
       </div>
+      <button onClick={() => setGenOpen(true)}>✨ Générer la semaine</button>
       <button onClick={addGapToShopping} disabled={gapBusy}>Ajouter les manquants aux courses</button>
       <p className="muted small">Compare les repas planifiés avec le frigo ; seuls les produits manquants sont ajoutés.</p>
       {msg && <p className={msg.kind === 'err' ? 'error' : 'ok'} role="status">{msg.text}</p>}
@@ -175,6 +185,8 @@ function WeekPanel({ scope, monday, offset, setOffset, d }: { scope: Scope; mond
           </section>
         );
       })}
+      {genOpen && <GenerateSheet scope={scope} d={d} days={days.map(ymd)} onClose={() => setGenOpen(false)}
+        onDone={t => { setGenOpen(false); setMsg({ kind: 'ok', text: t }); d.reload(); }} />}
       {cooking && <CookSheet meal={cooking} recipe={cooking.recipe_id ? recipeById.get(cooking.recipe_id) ?? null : null} stock={d.stock}
         onClose={() => setCooking(null)} onDone={t => { setCooking(null); setMsg({ kind: 'ok', text: t }); d.reload(); }} />}
     </>
@@ -255,6 +267,82 @@ function CookSheet({ meal, recipe, stock, onClose, onDone }: {
           <button onClick={confirm} disabled={busy}>{recipe ? 'Valider et déduire' : 'Marquer préparé'}</button>
           <button className="chip" onClick={onClose}>Annuler</button>
         </div>
+      </section>
+    </div>
+  );
+}
+
+
+/* --------------------------------------------------------- Génération auto */
+function GenerateSheet({ scope, d, days, onClose, onDone }: { scope: Scope; d: Data; days: string[]; onClose: () => void; onDone: (t: string) => void }) {
+  const [persons, setPersons] = useState(scope.kind === 'household' ? '2' : '1');
+  const [slots, setSlots] = useState<Record<string, boolean>>({ lunch: true, dinner: true, breakfast: false, snack: false });
+  const [res, setRes] = useState<PlanResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState<string>('');
+  const todayKey = ymd(new Date());
+
+  async function compute() {
+    setErr(null); setRes(null);
+    const { data: auth } = await supabase.auth.getSession();
+    const uid = auth.session?.user.id;
+    const t = await supabase.from('nutrition_targets').select('computed, kcal_override, protein_override').eq('user_id', uid ?? '').maybeSingle();
+    if (t.error) { setErr(t.error.message); return; }
+    const c: any = t.data?.computed ?? {};
+    const kcal = t.data?.kcal_override ?? c.kcal, prot = t.data?.protein_override ?? c.proteinG;
+    if (!(kcal > 0)) { setErr('Pas de cible calorique : remplis ton profil (Plus → Profil) puis enregistre.'); return; }
+    // exclusions : mes interdits/non aimés (+ ceux des membres du foyer qui partagent leurs données, pour un repas commun)
+    let q = supabase.from('food_preferences').select('label, kind, user_id').in('kind', ['forbidden', 'dislike']);
+    if (scope.kind === 'user' && uid) q = q.eq('user_id', uid);
+    const pr = await q;
+    if (pr.error) { setErr(pr.error.message); return; }
+    const exclude = (pr.data ?? []).map((x: any) => x.label as string);
+    const occupied = new Set(d.meals.map(m => `${m.planned_on}|${m.slot}`));
+    try {
+      const plan = generatePlan({
+        recipes: d.recipes.map(r => { const n = recipeNutrition(r.ings, d.foods, r.servings); return { id: r.id, title: r.title, servings: r.servings, ings: r.ings, perServing: { kcal: n.perServing.kcal, proteinG: n.perServing.proteinG, carbsG: n.perServing.carbsG, fatG: n.perServing.fatG, fiberG: 0, sugarsG: 0, satFatG: 0, saltG: 0 }, complete: n.complete }; }),
+        stock: d.stock, dates: days.filter(x => x >= todayKey), slots: SLOTS.map(s => s[0]).filter(k => slots[k]) as PSlot[],
+        persons: Number(persons), target: { kcal: Number(kcal), proteinG: Number(prot) || 0 }, exclude, occupied, today: todayKey,
+      });
+      setRes(plan);
+      setInfo(`Cible utilisée : ${kcal} kcal / jour par personne${exclude.length ? ` · aliments écartés : ${exclude.join(', ')}` : ' · aucun aliment interdit enregistré'}.`);
+    } catch (e: any) { setErr(e.message ?? String(e)); }
+  }
+  async function apply() {
+    if (!res?.proposals.length) return;
+    setBusy(true);
+    const { error } = await supabase.from('meal_plan').insert(res.proposals.map(p => ({
+      ...scopeCols(scope), planned_on: p.date, slot: p.slot, recipe_id: p.recipeId, label: p.title, servings: p.servings,
+    })));
+    setBusy(false);
+    if (error) setErr(error.message); else onDone(`${res.proposals.length} repas ajoutés au planning. Tu peux en retirer ou en changer.`);
+  }
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <section className="sheet stack" role="dialog" aria-modal="true" aria-label="Générer la semaine" onClick={e => e.stopPropagation()}>
+        <h3>Générer la semaine</h3>
+        <p className="muted small">Choisit parmi tes recettes, adapte les portions à ta cible et privilégie ce que tu as déjà au frigo. Les créneaux déjà remplis ne sont pas touchés. Rien n'est enregistré avant ta validation.</p>
+        <label className="small">Personnes qui mangent <select value={persons} onChange={e => setPersons(e.target.value)}><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <div className="chips">{SLOTS.map(([k, l]) => (
+          <label key={k} className="small"><input type="checkbox" checked={slots[k]} onChange={e => setSlots({ ...slots, [k]: e.target.checked })} /> {l}</label>))}</div>
+        <button onClick={compute}>Proposer un planning</button>
+        {err && <p className="error" role="alert">{err}</p>}
+        {res && (
+          <div className="stack">
+            <p className="muted small">{info}</p>
+            {res.warnings.map(w => <p key={w} className="badge warn">{w}</p>)}
+            {res.proposals.map(p => (
+              <div key={p.date + p.slot} className="sitem">
+                <strong>{p.date.slice(8)}/{p.date.slice(5, 7)} · {SLOTS.find(s => s[0] === p.slot)?.[1]} — {p.title}</strong>
+                <span className="muted small">{fmt(p.servings, 2)} portion(s). {p.reasons.join(' · ')}</span>
+              </div>))}
+            {res.skipped.length > 0 && <details><summary className="muted small">{res.skipped.length} recette(s) écartée(s)</summary>
+              <ul>{res.skipped.map(s => <li key={s.title} className="small">{s.title} : {s.reason}</li>)}</ul></details>}
+            <p className="muted small">L'exclusion se fait sur le nom des ingrédients : vérifie toi-même les allergies graves.</p>
+            <button onClick={apply} disabled={busy || !res.proposals.length}>Ajouter ces {res.proposals.length} repas</button>
+          </div>)}
+        <button className="chip" onClick={onClose}>Fermer</button>
       </section>
     </div>
   );
