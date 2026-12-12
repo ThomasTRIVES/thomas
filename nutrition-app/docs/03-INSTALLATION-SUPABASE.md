@@ -11,16 +11,16 @@
 - **Quand vos 2 comptes sont créés** : désactive « Allow new users to sign up » (même page). Sinon n'importe qui avec l'adresse de l'app pourrait créer un compte (il ne verrait pas vos données, mais consommerait votre quota gratuit). Tu pourras le réactiver pour inviter une 3ᵉ personne.
 - **Authentication → URL Configuration** : une fois l'adresse Cloudflare connue, mets-la dans **Site URL** et dans **Redirect URLs** (nécessaire pour le lien de réinitialisation du mot de passe).
 
-## 3. Déployer sur Cloudflare Pages
-1. dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** → dépôt `thomastrives/thomas`.
-2. **Production branch** : `claude/intelligent-feynman-pk2cij` (tant que rien n'est fusionné dans `main`).
-3. **Root directory** : `nutrition-app` — **Build command** : `npm install && npm run build` — **Build output directory** : `web/dist`.
-   (Racine `nutrition-app` car l'application utilise le package partagé `packages/core`.)
-4. **Environment variables** (production) :
-   - `VITE_SUPABASE_URL` = `https://puchleflrtvjtdriggtb.supabase.co`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY` = la clé `sb_publishable_…`
-   - `NODE_VERSION` = `22`
-5. **Save and Deploy**, puis envoie-moi l'adresse `https://xxx.pages.dev`.
+## 3. Déployer sur Cloudflare (Workers + fichiers statiques)
+Procédure réellement utilisée (interface Cloudflare « Workers et Pages ») :
+1. **Créer une application → Depuis le dépôt Git** → dépôt `ThomasTRIVES/thomas`.
+2. **Nom du projet** : `tablee` (doit être identique à `name` dans `nutrition-app/wrangler.toml`).
+3. **Commande de build** : `cd nutrition-app && npm install && npm run build`
+4. **Commande de déploiement** : `cd nutrition-app && npx wrangler deploy`
+5. **Paramètres → Builds** : *Branche en production* = `claude/intelligent-feynman-pk2cij` ; *Jeton d'API* = un jeton valide (en créer un nouveau si « token deleted or rolled »).
+6. **Aucune variable** à ajouter : l'URL Supabase et la clé publishable (publiques, protégées par RLS) sont dans `web/.env.production`.
+7. Un build se lance à chaque push sur la branche de production. « Réessayer le build » rejoue l'ancien commit : après un changement de branche ou de réglages, pousser un nouveau commit.
+8. **Domaines** : activer l'interrupteur *workers.dev → Production* pour rendre l'adresse accessible.
 
 ## 4. Installer sur iPhone
 Ouvre l'adresse dans **Safari** → bouton Partager → **Sur l'écran d'accueil** → Ajouter.
