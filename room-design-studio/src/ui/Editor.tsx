@@ -29,14 +29,14 @@ const VIEWS: { v: ViewMode; label: string; icon: string }[] = [
   { v: 'orbit', label: '3D', icon: 'cube' }, { v: 'top', label: 'Dessus', icon: 'top' }, { v: 'human', label: 'Humain', icon: 'eye' }, { v: 'walk', label: 'Visite', icon: 'walk' },
 ];
 
-export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m: string) => void; start?: 'draw' | 'import' | 'photos' }) {
+export function Editor({ onExit, toast, start }: { onExit: () => void; toast: (m: string) => void; start?: 'draw' | 'import' | 'photos' | 'plan' }) {
   const startTab: Tab | undefined = start === 'photos' ? 'photos' : undefined;
   const p = useStore((s) => s.project)!; const room = activeRoom(p);
   const sel = useStore((s) => s.selection), view = useStore((s) => s.view), setView0 = useStore((s) => s.setView);
   const setView = (v: ViewMode) => { if (v === 'walk') useStore.getState().select(null); setView0(v); };
   const saveState = useStore((s) => s.saveState); const canUndo = useStore((s) => s.past.length > 0), canRedo = useStore((s) => s.future.length > 0);
   const [tab, setTab] = useState<Tab>(startTab ?? (p.photos.length && !room.items.length ? 'photos' : 'room'));
-  const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (start === 'draw' || start === 'import' ? 'plan' : (localStorage.getItem('rds.center') as any) || '3d'));
+  const [center, setCenterS] = useState<'plan' | '3d' | 'split'>(() => (start === 'draw' || start === 'import' || start === 'plan' ? 'plan' : (localStorage.getItem('rds.center') as any) || '3d'));
   const setCenter = (c: 'plan' | '3d' | 'split') => { setCenterS(c); localStorage.setItem('rds.center', c); };
   const [menu, setMenu] = useState(false); const [video, setVideo] = useState(false); const [compare, setCompare] = useState<string | null>(null); const [snap, setSnap] = useState(1);
   const up = useStore((s) => s.update);

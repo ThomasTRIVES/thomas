@@ -4,6 +4,7 @@ import { newProject, newRoom } from '../model/defaults';
 import { attachProjectToHouse, levelName, totalArea } from '../model/house';
 import { uid } from '../model/catalog';
 import { deleteProject, listProjects, saveProject } from '../store/storage';
+import { MeasureView } from './measure/MeasureView';
 import { InspirationsView } from './inspo/InspirationsView';
 import { Icon, Modal, Num, fmtDate, Seg } from './common';
 import { parseProjectJSON } from '../three/exporters';
@@ -12,7 +13,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { LibraryView } from './library/LibraryView';
 import { fileToUnderlay } from '../model/underlay';
 
-type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'lib' | 'inspo' | 'saved';
+type Nav = 'home' | 'rooms' | 'apts' | 'house' | 'lib' | 'inspo' | 'measure' | 'saved';
 
 function AttachModal({ src, houses, onClose, onDone }: { src: Project; houses: Project[]; onClose: () => void; onDone: () => void }) {
   const [target, setTarget] = useState<string>(houses[0]?.id ?? 'new'); const [newName, setNewName] = useState('Ma future maison'); const [level, setLevel] = useState(0); const [remove, setRemove] = useState(false);
@@ -101,7 +102,7 @@ function NewProject({ onClose, onCreate }: { onClose: () => void; onCreate: (p: 
   );
 }
 
-export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
+export function Dashboard({ onOpen }: { onOpen: (p: Project, start?: 'plan') => void }) {
   const [boot] = useState(() => { // partage vers l'app (Android) ou retour de la connexion Pinterest
     const q = new URLSearchParams(location.search); const shared = [q.get('share_url'), q.get('share_text'), q.get('share_title')].filter(Boolean).join(' ');
     const pin = q.get('pinterest'); if (shared || pin) history.replaceState(null, '', location.pathname);
@@ -124,7 +125,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
       <aside className="side">
         <div className="brand"><Logo size={36} /></div>
         <NavBtn id="home" icon="home" label="Accueil" /><NavBtn id="rooms" icon="cube" label="Mes pièces" n={list.length} /><NavBtn id="apts" icon="building" label="Mes appartements" n={apts.length} />
-        <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="lib" icon="sofa" label="Bibliothèque d'objets" /><NavBtn id="inspo" icon="image" label="Inspirations" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
+        <NavBtn id="house" icon="house" label="Ma future maison" n={house.length} /><NavBtn id="lib" icon="sofa" label="Bibliothèque d'objets" /><NavBtn id="inspo" icon="image" label="Inspirations" /><NavBtn id="measure" icon="ruler" label="Outils de mesure" /><NavBtn id="saved" icon="layers" label="Projets 3D sauvegardés" />
         <div style={{ flex: 1 }} /><ThemeToggle label /><button className="btn" onClick={() => importRef.current?.click()}><Icon n="upload" />Importer un projet (.rds.json)</button>
         <input ref={importRef} type="file" accept=".json,application/json" hidden data-testid="import-json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importJson(f); e.target.value = ''; }} />
         <div className="muted small" style={{ padding: '10px 10px 0' }}>Tout est stocké localement dans ce navigateur. Pense à exporter tes projets.</div>
@@ -144,6 +145,7 @@ export function Dashboard({ onOpen }: { onOpen: (p: Project) => void }) {
         {nav === 'inspo' && <><div className="hero"><div><h1>Inspirations</h1><p>Trouve des idées, range-les dans tes tableaux, compose des moodboards et transforme une ambiance en projet 3D éditable, aux vraies cotes de ta pièce.</p></div></div>
           {boot.pin && <div className="note" style={{ marginBottom: 12 }} data-testid="pin-return">{boot.pin === 'connecte' ? 'Compte Pinterest connecté.' : boot.pin === 'refuse' ? 'Connexion Pinterest annulée.' : 'La connexion Pinterest a échoué.'}</div>}
           <InspirationsView onOpenProject={onOpen} sharedText={boot.shared} initialTab={boot.pin ? 'pinterest' : undefined} /></>}
+        {nav === 'measure' && <><div className="hero"><div><h1>Outils de mesure</h1><p>Ton téléphone comme outil de relevé : niveau, inclinomètre, mètre par caméra, métré, portes et fenêtres, plan coté. Les mesures vont dans le carnet puis directement dans tes projets 2D et 3D.</p></div></div><MeasureView onOpenProject={onOpen} /></>}
         {nav === 'saved' && <><div className="hero"><div><h1>Projets 3D sauvegardés</h1><p>Tous les projets enregistrés, reprenables à tout moment.</p></div></div>{grid(list, false)}{!list.length && <p className="muted">Rien d'enregistré pour l'instant.</p>}</>}
       </main>
       {np && <NewProject onClose={() => setNp(false)} onCreate={create} />}

@@ -1,3 +1,4 @@
+import { useMeasures } from './store/measures';
 import { useInspo } from './store/inspirations';
 import { Box3, Vector3 } from 'three';
 import React from 'react';
@@ -7,7 +8,7 @@ import { App } from './App';
 import { useStore } from './store/store';
 import { viewApi } from './three/viewApi';
 import { useLibrary } from './store/library';
-(window as any).__rds = { store: useStore, viewApi, lib: useLibrary, inspo: useInspo, THREE: { Box3, Vector3 } }; // outil de test/débogage
+(window as any).__rds = { store: useStore, viewApi, lib: useLibrary, inspo: useInspo, measures: useMeasures, THREE: { Box3, Vector3 } }; // outil de test/débogage
 createRoot(document.getElementById('root')!).render(<App />);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

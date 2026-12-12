@@ -61,6 +61,21 @@ Légende : ✅ implémenté et testé · 🟡 partiel · ⛔ non commencé (jama
 | Bibliothèque de matériaux (45 + matériaux personnels) appliquée aux objets, au sol et aux murs | ✅ | e2e |
 | Recherche par pièce, filtres min / max (L, P, H, diamètre), recherche dans la fiche technique, « Récemment utilisés », liste d'achats avec total et CSV, renommer / supprimer une catégorie | ✅ | e2e |
 
+## v0.6 — Outils de mesure
+| Fonction | État | Preuve |
+|---|---|---|
+| Onglet et 9 outils (cartes), gros boutons, pas de débordement sur iPhone | ✅ | `tests/measure-e2e.mjs` |
+| Convertisseur (longueurs, surfaces, volumes, angles / % de pente, pieds + pouces), garde-fou m → cm | ✅ | unit + e2e |
+| Surfaces et volumes (formes, pièce rectangulaire ou plan, ouvertures déduites) ; peinture, papier peint, sol | ✅ | unit + e2e (chambre 4,20 × 3,50 × 2,50) |
+| Fiches portes et fenêtres (cotes, appui, tableau, mur, position, sens, photo) | ✅ | e2e |
+| Plan de mesure 2D : murs + angles, mur calculé par fermeture, écart réparti ≤ 10 cm ou refusé, murs croisés détectés | ✅ | unit + e2e (pièce en L) |
+| Carnet : classement projet / bâtiment / étage / pièce / type, édition, suppression, CSV (Excel FR) et JSON, persistance | ✅ | unit + e2e |
+| Envoyer vers mon projet : nouvelle pièce du modèle existant (nouveau projet ou ajout à un projet existant intact), ouverte dans le plan 2D, cotes « mesurées » seulement si mètre/laser | ✅ | unit + e2e |
+| Niveau, inclinomètre, rapporteur (accéléromètre, conventions Android et iOS, calibration zéro / retournement), absence de capteur expliquée | ✅ logique et interface | e2e avec capteurs **simulés** ; à valider sur un vrai téléphone |
+| Mètre par photo calibrée (rectangle → homographie, ou cote connue), loupe, tolérance par mesure | ✅ | unit (perspective) + e2e (A4 → 70 cm) |
+| Mètre en réalité augmentée (WebXR hit-test, Android/Chrome) | ⚙️ code prêt, **non testé sur appareil** (pas de navigateur RA ici) ; désactivé avec explication ailleurs | e2e (état indisponible) |
+| RA / LiDAR sur iPhone depuis le web | ❌ impossible : Safari ne propose pas WebXR et ne donne pas accès au LiDAR ni à l'app Mesure | — |
+
 ## v0.5 — Inspirations (Pinterest & idées)
 | Fonction | État | Preuve |
 |---|---|---|
