@@ -62,6 +62,7 @@ function About() {
       <h2>Méthode de calcul</h2>
       <p className="muted">Ces valeurs sont des estimations, pas des prescriptions médicales.</p>
       <ul className="card list">{METHOD_NOTES.map(n => <li key={n}>{n}</li>)}</ul>
+      <p className="muted small">Version de l'application : {__BUILD_ID__}</p>
     </section>
   );
 }
