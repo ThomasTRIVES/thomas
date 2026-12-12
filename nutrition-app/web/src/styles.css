@@ -59,3 +59,20 @@ input[type=search] { font-size: 16px; }
 
 .grid2 > * { min-width: 0; }
 input[type=date] { min-width: 0; -webkit-appearance: none; appearance: none; text-align: left; }
+
+.pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 76px); z-index: 5; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: no-preference) { button:active.pill { transform: translateX(-50%) scale(.98); } }
+
+.pill { white-space: nowrap; }
+.plate-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; min-height: 40px; text-align: left; }
+.plate-head span { color: var(--muted); font-size: .85rem; }
+
+.pill { display: none; }
+.cart { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 70px); z-index: 6; display: flex; align-items: center; gap: 12px; max-width: 616px; margin: 0 auto; padding: 10px 14px; border-radius: 18px; background: var(--sage); color: #fff; border: 0; box-shadow: 0 8px 24px rgba(0,0,0,.3); text-align: left; }
+.cart-badge { flex: none; min-width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; background: #fff; color: var(--sage-d); font-weight: 700; }
+.cart-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.cart-text small { opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-open { flex: none; font-weight: 600; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto; background: var(--card); border-radius: 22px 22px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 30px rgba(0,0,0,.3); }
+@media (prefers-reduced-motion: no-preference) { .sheet { animation: slideup .22s ease-out; } @keyframes slideup { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } } }

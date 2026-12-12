@@ -20,6 +20,8 @@ export function FoodsPage() {
   const [q, setQ] = useState('');
   const [plate, setPlate] = useState<Line[]>([]);
   const [servings, setServings] = useState('1');
+  const [plateOpen, setPlateOpen] = useState(false);
+  const [justAdded, setJustAdded] = useState<number | null>(null);
 
   useEffect(() => { loadCatalogue().then(setData).catch(e => { cache = null; setErr(String(e.message ?? e)); }); }, []);
   const results = useMemo(() => (data ? searchFoods(data.foods, q, 25) : []), [data, q]);
@@ -37,6 +39,7 @@ export function FoodsPage() {
       <h2>Aliments</h2>
       <input type="search" value={q} placeholder="Chercher : poulet, riz cuit, fromage blanc…" onChange={e => setQ(e.target.value)} aria-label="Rechercher un aliment" />
 
+
       {q.trim() && results.length === 0 && <p className="muted">Aucun aliment trouvé.</p>}
       <ul className="list">
         {results.map(f => (
@@ -48,14 +51,30 @@ export function FoodsPage() {
                 ? <div className="small">pour 100 g : <b>{fmt(f.kcal, 0)} kcal</b> · P {fmt(f.protein)} g · G {fmt(f.carbs)} g · L {fmt(f.fat)} g</div>
                 : <div className="small warnbox">Valeurs nutritionnelles incomplètes dans la source : non utilisable pour les calculs.</div>}
             </div>
-            <button type="button" disabled={!hasCompleteMacros(f)} onClick={() => setPlate(p => [...p, { food: f, grams: '100' }])}>+ Assiette</button>
+            <button type="button" disabled={!hasCompleteMacros(f)} className={justAdded === f.code ? 'primary' : ''}
+              onClick={() => { setPlate(p => [...p, { food: f, grams: '100' }]); setJustAdded(f.code); setTimeout(() => setJustAdded(c => (c === f.code ? null : c)), 1200); }}>
+              {justAdded === f.code ? 'Ajouté ✓' : '+ Assiette'}
+            </button>
           </li>
         ))}
       </ul>
 
-      {plate.length > 0 && (
-        <section className="card stack" aria-live="polite">
-          <h3>Mon assiette</h3>
+      {plate.length > 0 && !plateOpen && (
+        <button type="button" className="cart" onClick={() => setPlateOpen(true)} aria-label={`Ouvrir l'assiette, ${plate.length} aliment${plate.length > 1 ? 's' : ''}`}>
+          <span className="cart-badge">{plate.length}</span>
+          <span className="cart-text"><strong>Mon assiette</strong>
+            <small>{nutrition ? `${nutrition.perServing.kcal} kcal · P ${fmt(nutrition.perServing.proteinG)} g · G ${fmt(nutrition.perServing.carbsG)} g · L ${fmt(nutrition.perServing.fatG)} g` : ''}</small></span>
+          <span className="cart-open">Ouvrir ▲</span>
+        </button>
+      )}
+      {plateOpen && (
+        <div className="sheet-backdrop" onClick={() => setPlateOpen(false)}>
+          <section className="sheet stack" role="dialog" aria-modal="true" aria-label="Mon assiette" onClick={e => e.stopPropagation()}>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <h3>Mon assiette ({plate.length})</h3>
+              <button type="button" onClick={() => setPlateOpen(false)}>Fermer</button>
+            </div>
+            {plate.length === 0 && <p className="muted">L'assiette est vide. Ajoute des aliments avec « + Assiette ».</p>}
           {plate.map((l, i) => (
             <div key={i} className="row">
               <span style={{ flex: 1 }}>{l.food.fr}</span>
@@ -80,9 +99,9 @@ export function FoodsPage() {
             </>
           )}
           <button type="button" onClick={() => setPlate([])}>Vider l'assiette</button>
-        </section>
+          </section>
+        </div>
       )}
-
       <p className="muted small">
         Source : {data.meta.source} {data.meta.licence}, version {data.meta.version} —{' '}
         <a href={data.meta.url} target="_blank" rel="noreferrer">ciqual.anses.fr</a>. Valeurs pour 100 g de partie comestible.
