@@ -12,7 +12,7 @@ PSQL="$PGBIN/psql -h $DIR -p 54399 -U postgres -v ON_ERROR_STOP=1 -q"
 cat > $DIR/stub.sql <<'SQL'
 create role anon nologin; create role authenticated nologin;
 create schema auth;
-create table auth.users (id uuid primary key default gen_random_uuid(), email text);
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, created_at timestamptz not null default now());
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to authenticated, anon;
