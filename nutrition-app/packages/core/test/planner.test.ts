@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generatePlan, excludedTerm, type PlanRecipe } from '../src/planner';
-import { planStores } from '../src/stores';
+import { planStores, basketsByStore, weeklyToMonthly } from '../src/stores';
 import type { PriceObs } from '../src/prices';
 
 const M = (kcal: number, p: number) => ({ kcal, proteinG: p, carbsG: 0, fatG: 0, fiberG: 0, sugarsG: 0, satFatG: 0, saltG: 0 });
@@ -66,4 +66,17 @@ describe('planStores', () => {
     const p = planStores(lines, prices, { maxStores: 2 });
     expect(p.uncovered).toEqual([]); expect(p.storeIds.length).toBeLessThanOrEqual(2); expect(p.total).toBe(12);
   });
+});
+
+describe('basketsByStore', () => {
+  const prices = [obs('1', 'lidl', 'riz', 2), obs('2', 'carre', 'riz', 3), obs('3', 'lidl', 'poulet', 10)];
+  const lines = [{ id: 'A', label: 'Riz', unit: 'g' as const, quantity: 1000 }, { id: 'B', label: 'Poulet', unit: 'g' as const, quantity: 500 }];
+  it('totalise par magasin sans compléter les prix manquants', () => {
+    const b = basketsByStore(lines, prices);
+    const lidl = b.find(x => x.storeId === 'lidl')!, carre = b.find(x => x.storeId === 'carre')!;
+    expect(lidl.covered).toBe(2); expect(lidl.coveredTotal).toBe(7);
+    expect(carre.covered).toBe(1); expect(carre.coveredTotal).toBe(3); expect(carre.missing).toEqual(['B']);
+    expect(b[0].storeId).toBe('lidl');
+  });
+  it('mensualise un budget hebdomadaire', () => { expect(weeklyToMonthly(40)).toBe(173.33); });
 });

@@ -19,7 +19,7 @@ export interface StorePlan {
   extraVsCheapest: number;
 }
 
-function candidates(line: ShopLine, prices: PriceObs[], today: Date) {
+export function priceCandidates(line: ShopLine, prices: PriceObs[], today: Date) {
   const all = latestPerStore(prices.filter(o => o.store_id && o.unit === line.unit && unitFamily(o.unit) === unitFamily(line.unit) && matches(o, line.label)));
   const out: Array<Assignment> = [];
   for (const o of all) {
@@ -32,7 +32,7 @@ function candidates(line: ShopLine, prices: PriceObs[], today: Date) {
 
 export function planStores(lines: ShopLine[], prices: PriceObs[], opts: { maxStores?: number | null; today?: Date } = {}): StorePlan {
   const today = opts.today ?? new Date();
-  const cands = new Map(lines.map(l => [l.id, candidates(l, prices, today)]));
+  const cands = new Map(lines.map(l => [l.id, priceCandidates(l, prices, today)]));
   const priced = lines.filter(l => (cands.get(l.id) ?? []).length > 0);
   const unpriced = lines.filter(l => !(cands.get(l.id) ?? []).length).map(l => l.id);
   const cheapest = (id: string, allowed?: Set<string>) => {
@@ -69,3 +69,34 @@ export function planStores(lines: ShopLine[], prices: PriceObs[], opts: { maxSto
     extraVsCheapest: Math.round((total - coveredCheapest) * 100) / 100,
   };
 }
+
+export interface StoreBasket {
+  storeId: string;
+  /** nombre d'articles dont le prix est connu dans ce magasin */
+  covered: number;
+  total: number;
+  /** total des articles couverts (jamais complété par une valeur inventée) */
+  coveredTotal: number;
+  /** articles sans prix connu dans ce magasin */
+  missing: string[];
+  hasStale: boolean;
+}
+
+/** Panier de la liste dans chaque magasin, sur les seuls articles dont le prix y est connu. */
+export function basketsByStore(lines: ShopLine[], prices: PriceObs[], today = new Date()): StoreBasket[] {
+  const per = new Map<string, StoreBasket>();
+  const ids = [...new Set(prices.map(p => p.store_id).filter((x): x is string => !!x))];
+  for (const id of ids) per.set(id, { storeId: id, covered: 0, total: lines.length, coveredTotal: 0, missing: [], hasStale: false });
+  for (const l of lines) {
+    const c = new Map(priceCandidates(l, prices, today).map(a => [a.storeId, a]));
+    for (const b of per.values()) {
+      const a = c.get(b.storeId);
+      if (a) { b.covered++; b.coveredTotal = Math.round((b.coveredTotal + a.cost) * 100) / 100; b.hasStale ||= a.stale; }
+      else b.missing.push(l.id);
+    }
+  }
+  return [...per.values()].sort((a, b) => b.covered - a.covered || a.coveredTotal - b.coveredTotal);
+}
+
+/** Estimation mensuelle depuis un budget hebdomadaire (52/12 semaines par mois). */
+export const weeklyToMonthly = (weekly: number) => Math.round(((weekly * 52) / 12) * 100) / 100;
