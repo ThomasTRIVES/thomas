@@ -28,11 +28,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
+        globIgnores: ['ocr/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         // Jamais de cache des appels Supabase (données privées) : réseau uniquement.
         runtimeCaching: [
           { urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i, handler: 'NetworkOnly' },
+          // moteur de lecture des tickets : téléchargé à la première utilisation, puis gardé hors ligne
+          { urlPattern: /\/ocr\//, handler: 'CacheFirst', options: { cacheName: 'tablee-ocr', expiration: { maxEntries: 12 } } },
         ],
       },
     }),

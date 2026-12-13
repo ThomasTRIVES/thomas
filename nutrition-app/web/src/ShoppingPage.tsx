@@ -3,6 +3,7 @@ import { basketsByStore, findPriceFor, estimateCost, fmtEur, planStores, searchF
 import { supabase } from './supabase';
 import { loadCatalogue } from './catalogue';
 import { scopeCols, withScope, type Scope } from './scope';
+import { ReceiptImport } from './ReceiptImport';
 import { ComparePanel, StoresPanel, usePrices, useStores } from './StoresAndPrices';
 
 interface Item {
@@ -10,7 +11,7 @@ interface Item {
   checked: boolean; est_price: number | null; paid_price: number | null;
 }
 const UNIT_LABEL: Record<Unit, string> = { g: 'g', ml: 'mL', piece: 'pièce(s)' };
-type Sub = 'list' | 'compare' | 'budget' | 'stores';
+type Sub = 'list' | 'compare' | 'budget' | 'receipt' | 'stores';
 
 export function ShoppingPage({ scope }: { scope: Scope }) {
   const [sub, setSub] = useState<Sub>('list');
@@ -20,13 +21,14 @@ export function ShoppingPage({ scope }: { scope: Scope }) {
     <div className="stack">
       <h2>Courses · {scope.kind === 'user' ? 'perso' : scope.name}</h2>
       <div className="chips" role="tablist">
-        {([['list', 'Liste'], ['compare', 'Comparateur'], ['budget', 'Budget'], ['stores', 'Magasins']] as const).map(([k, l]) => (
+        {([['list', 'Liste'], ['compare', 'Comparateur'], ['budget', 'Budget'], ['receipt', 'Tickets'], ['stores', 'Magasins']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={sub === k} className={sub === k ? 'chip on' : 'chip'} onClick={() => setSub(k)}>{l}</button>
         ))}
       </div>
       {sub === 'list' && <ListPanel scope={scope} stores={stores} prices={prices} onPricesChanged={reloadPrices} />}
       {sub === 'compare' && <ComparePanel scope={scope} stores={stores} prices={prices} reload={reloadPrices} />}
       {sub === 'budget' && <BudgetPanel scope={scope} prices={prices} />}
+      {sub === 'receipt' && <ReceiptImport scope={scope} stores={stores} onSaved={() => { reloadStores(); reloadPrices(); setSub('compare'); }} />}
       {sub === 'stores' && <StoresPanel scope={scope} stores={stores} reload={reloadStores} />}
     </div>
   );
